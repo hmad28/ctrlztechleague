@@ -1,0 +1,204 @@
+# Konsep Halaman Website & Wireframe Spec — Revisi-Kasir
+
+Dokumen ini disusun sebagai acuan desain **UI/UX di Figma** dan **implementasi Frontend Web App Responsif (+ PWA)** oleh tim **ctrlz**. Seluruh struktur halaman dirancang agar memenuhi dua kebutuhan sekaligus:
+1. **Nyaman untuk Freelancer di Desktop & HP:** Workspace 3 kolom di layar lebar dan navigasi tab bawah (*app-like*) di layar HP.
+2. **Siap Demo & Penjurian Lomba:** Pengunjung/juri yang membuka URL produksi atau scan QR dari Poster bisa mencoba alur lengkap **tanpa login** dalam < 10 detik.
+
+---
+
+## 1. Peta Situs (*Sitemap*) & Alur Navigasi Utama
+
+```mermaid
+flowchart TD
+    LAND["/ — Landing Page & Live Preview (Tanpa Login)"] -->|1-Klik Demo Skenario| WS["/projects/[id] — Workspace 3 Kolom (Inti)"]
+    LAND -->|Masuk / Kelola Proyek| LIST["/projects — Daftar Proyek & Buat Baru"]
+    LIST -->|Klik Proyek| WS
+    LIST -->|"+ Proyek Baru (extract_scope)"| ONBOARD["Modal / Halaman /projects/new"]
+    ONBOARD -->|Scope Dikonfirmasi| WS
+    WS -->|Atur Tarif, Kalender & WA| SETTINGS["Drawer / /projects/[id]/settings"]
+    WS -->|Approve & Buat Change Order| OUT["Panel Output: PDF + Link /approve/:token + wa.me"]
+    OUT -->|Klien Buka Link dari WA| APPROVE["/approve/[token] — Halaman Persetujuan Klien (Tanpa Login)"]
+```
+
+---
+
+## 2. Prinsip Layout & Responsivitas (Desktop ↔ Mobile App Feel)
+
+| Ukuran Layar | Pola Layout Utama | Tujuan UX |
+|---|---|---|
+| **Desktop (`>= 1280px`)** | **3 Kolom Berdampingan** di `/projects/[id]` (`Scope & Chat` 34% \| `Agent Trace` 30% \| `Approval Gate` 36%) | Menunjukkan kolaborasi manusia–AI dalam satu pandangan saat demo & kerja di laptop. |
+| **Tablet (`768px–1279px`)** | **2 Kolom + Drawer** (`Chat` di kiri, `Approval Gate` di kanan, `Agent Trace` via toggle drawer/panel atas) | Menghindari kolom yang terlalu sempit dan teks terpotong. |
+| **Mobile (`< 768px`, PWA)** | **Single View + Bottom Tab Bar** (`[1] Chat` \| `[2] Agent Trace` + badge \| `[3] Approval` + badge) | Memberi pengalaman seperti *mobile app* saat dibuka di HP tanpa harus bikin aplikasi Android/iOS terpisah. |
+
+**Catatan Visual untuk Tim UI/UX:**
+- **Karakter Visual:** Profesional, bersih, dan hangat (bukan gaya ERP/bank yang kaku).
+- **Sistem Warna Status (Wajib Kontras & Konsisten):**
+  - `IN_SCOPE` → Hijau tenang (aman, masuk kuota).
+  - `GRAY_AREA` → Kuning/Amber (perlu klarifikasi freelancer).
+  - `OUT_OF_SCOPE` → Oranye/Merah lembut (terdeteksi *scope creep*, perlu keputusan biaya).
+  - `APPROVAL GATE` → Aksen khusus yang tegas agar juri langsung menangkap momen *Human-in-the-Loop*.
+
+---
+
+## 3. Konsep Detail Per Halaman
+
+---
+
+### Halaman 1: Landing Page & 1-Klik Demo (`/`)
+**Target Pengguna:** Juri Tech League, pengunjung dari QR Poster, dan freelancer baru.  
+**Tujuan:** Dalam 5 detik pengunjung paham masalah *sungkan menagih* dan bisa langsung masuk ke demo interaktif tanpa daftar akun.
+
+**Susunan Section (Dari Atas ke Bawah):**
+1. **Top Navbar Minimalis:** Logo **Revisi-Kasir** (tim ctrlz), tautan ringkas (*Alur Kerja*, *7 Tools Agen*), CTA kanan: **Masuk Demo** & **Coba Workspace Gratis**.
+2. **Hero Section:**
+   - **Headline:** Fokus pada menghentikan revisi gratis di chat klien tanpa merusak relasi.
+   - **Subheadline:** Penjelasan singkat alur: agen baca brief → pantau chat → hitung biaya & jadwal → tunggu klik **Setuju** dari kamu sebelum apa pun dikirim.
+   - **2 Tombol Utama (CTA):**
+     - Primary: **Coba Demo Interaktif (Tanpa Login)** → langsung buka `/projects/demo-video-editor`.
+     - Secondary: **Buat Proyek Baru** → ke `/projects/new`.
+   - **Kartu Pilih Skenario Demo Cepat (3 Preset Sintetis):**
+     1. *Video Editor* — Deal Rp3jt, jatah 2x revisi (skenario klien minta tambah scene + format vertikal).
+     2. *Web Developer* — Deal Rp5jt, landing page 5 section (skenario klien minta tambah halaman admin/login).
+     3. *Desainer Grafis* — Deal Rp1,5jt, 3 konsep feed IG (skenario klien minta ubah konsep total di putaran akhir).
+3. **Visualisasi Alur 4 Langkah (*Human–AI Collaboration*):**
+   - Step 1: Ekstrak Scope → Step 2: Deteksi di Chat → Step 3: Cek Tarif & Kalender → Step 4: **Approval Gate Manusia** → PDF + Link Klien.
+4. **Sorotan Keunggulan 7 Tools Agen:** Ringkasan 3 pilar dari [scope.md](scope.md) agar pengunjung paham ini *Agentic AI* sejati, bukan chatbot biasa.
+5. **Footer:** Nama tim **ctrlz** — Tech League 2026 (GDGoC IPB) + catatan seluruh data demo bersifat sintetis/fiktif.
+
+**State Khusus:** Jika server sedang sibuk saat klik demo, tampilkan loading state ringan dengan label skenario yang sedang dibuka.
+
+---
+
+### Halaman 2: Daftar Proyek & Onboarding Ekstraksi Scope (`/projects` & `/projects/new`)
+**Target Pengguna:** Freelancer yang mengelola lebih dari 1 klien aktif.
+
+#### A. `/projects` (Dashboard Ringkas)
+- **Summary Strip Atas (3 Metrik):**
+  - *Proyek Aktif* (mis. `3 Proyek`)
+  - *Permintaan Di Luar Scope Terdeteksi* (mis. `4 Item`)
+  - *Potensi Pendapatan Diselamatkan (Revenue Protected)* (mis. `Rp1.850.000`)
+- **Daftar Kartu Proyek:** Judul proyek, nama klien, kategori, progress bar kuota revisi (mis. `2/2 Terpakai`), badge status (mis. `1 Menunggu Approval`), dan tombol **Buka Workspace**.
+- **Tombol `+ Proyek Baru`** di kanan atas.
+
+#### B. `/projects/new` (Wizard 2 Langkah untuk Tool `extract_scope`)
+- **Langkah 1 — Input Kesepakatan Awal:**
+  - Input Nama Proyek, Nama Klien, Nomor WhatsApp Klien *(opsional, untuk fitur tombol `wa.me`)*.
+  - Input Tarif Dasar Freelancer (per jam, mis. `Rp150.000/jam`) & Deadline Awal.
+  - Textarea besar: **"Tempel Chat Deal Awal / Brief Proyek"** (atau upload `.txt`/`.pdf` brief sederhana) + tombol contoh teks cepat.
+  - CTA: **Ekstrak Scope dengan Agen AI** (`extract_scope`).
+- **Langkah 2 — Verifikasi Manusia Sebelum Kunci Scope:**
+  - Menampilkan hasil ekstraksi AI dalam bentuk yang bisa diedit langsung:
+    - Daftar *Deliverables* (chip/list yang bisa ditambah/hapus).
+    - Angka **Kuota Revisi Maksimal** (stepper +/-).
+    - Daftar **Hal di Luar Kesepakatan (*Exclusions*)**.
+  - CTA Final: **Simpan & Mulai Pantau Chat** → masuk ke `/projects/[id]`.
+
+**States UI:**
+- *Empty State (belum ada proyek):* Tampilkan ajakan buat proyek pertama + tombol *"Muat Proyek Demo Sintetis"*.
+- *Loading Ekstraksi:* Indikator `Agen sedang memanggil tool extract_scope...`.
+
+---
+
+### Halaman 3: Workspace Utama 3 Kolom (`/projects/[id]`) — *Bintang Utama Aplikasi*
+Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
+
+```
++---------------------------------------------------------------------------------------------------+
+| HEADER: Proyek Video Company Profile | Klien: PT Nusantara (Fiktif) | Revisi: [2/2 Habis] | Scope |
++----------------------------------+------------------------------+---------------------------------+
+| KOLOM 1: SCOPE & CHAT MONITOR    | KOLOM 2: AGENT TRACE         | KOLOM 3: APPROVAL GATE          |
+|----------------------------------|------------------------------|---------------------------------|
+| [Ringkasan Scope - Collapsible]  | Timeline Tool Calling Agen:  | (!) MENUNGGU PERSETUJUAN KAMU   |
+| - 1 Video 60dtk, maks 2x revisi  |                              | Belum ada pesan terkirim        |
+| - Tarif: Rp150.000/jam           | [1] classify_request [Done]  |                                 |
+|                                  |  -> OUT_OF_SCOPE (94%)       | Ringkasan Tambahan:             |
+| Stream Chat Klien:               |  -> Melanggar batas 2x rev   | - Estimasi: 4 jam (Rp600.000)   |
+| [Klien]: "Mas sekalian tambah   |                              | - Deadline baru: 18 Des (+2 hr) |
+|  versi vertical Reels + 2 scene" | [2] estimate_cost [Done]     |                                 |
+|  Badge: [OUT_OF_SCOPE]           |  -> 4 jam x Rp150rb = 600rb  | Pilih Nada Pesan:               |
+|                                  |                              | (o) Sopan & Hangat              |
+|----------------------------------| [3] read_calendar [Done]     | ( ) Profesional Netral          |
+| Simulasi Cepat:                  |  -> Sumber: Jadwal Proyek    | ( ) Tegas                       |
+| [Revisi Warna] [Tambah Reels]    |  -> Bentrok tgl 16-17 Des    |                                 |
+|                                  |  -> Usulan baru: 18 Des      | [Textarea Draf Pesan - Editable]|
+| [Input: Tempel / Ketik Chat WA]  |                              |                                 |
+|                     [Analisis ->]| [4] Approval Gate [WAITING]  | [ Setujui & Buat Change Order ] |
+|                                  |  -> Menunggu keputusan user  | [ Gratiskan Demi Relasi ]       |
+|                                  |                              | [ Minta Klarifikasi ]           |
++----------------------------------+------------------------------+---------------------------------+
+```
+
+#### Detail Komponen per Kolom:
+1. **Kolom 1 — Scope Snapshot & Chat Monitor:**
+   - **Kartu Scope Ringkas (Collapsible):** Menampilkan deliverables, kuota revisi (`terpakai / maksimal`), tarif dasar, dan tombol kecil *Lihat Detail Brief*.
+   - **Stream Chat:** Setiap pesan klien memiliki badge status hasil `classify_request` (`IN_SCOPE` / `GRAY_AREA` / `OUT_OF_SCOPE`) dan label sumber (`Web Demo` / `Tempel WA` / `WA Cloud API`).
+   - **Panel Input Bawah:**
+     - **3 Tombol Simulasi Cepat (Demo Chips):** Contoh pesan *In-Scope*, *Abu-abu*, dan *Out-of-Scope* agar juri tinggal klik tanpa perlu mengetik panjang.
+     - **Textarea + Tombol "Kirim & Analisis":** Untuk menempelkan (*paste*) chat WhatsApp klien yang sebenarnya.
+
+2. **Kolom 2 — Agent Trace (Transparansi Tool Calls):**
+   - Menampilkan langkah demi langkah tool yang dipanggil agen secara kronologis (`step_order`).
+   - Setiap kartu tool dapat diklik (*expand/collapse*) untuk melihat ringkasan input & output JSON yang rapi (memenuhi syarat video demo: *"tool call terlihat jelas"*).
+   - Pada langkah terakhir sebelum dikirim, selalu muncul status **`WAITING HUMAN APPROVAL`** agar terlihat jelas bahwa agen menahan diri.
+
+3. **Kolom 3 — Approval Gate & Output Change Order:**
+   - **State 1 — Idle (Belum ada permintaan *out-of-scope*):** Menampilkan panduan singkat / log keputusan sebelumnya.
+   - **State 2 — Pending Approval (Untuk item `OUT_OF_SCOPE` / `GRAY_AREA`):**
+     - Kartu peringatan visual bahwa **tidak ada yang dikirim otomatis**.
+     - Field biaya tambahan (bisa diedit manual jika freelancer mau kasih diskon) & usulan tanggal deadline baru.
+     - Selector **Nada Pesan** (`Sopan & Hangat`, `Profesional Netral`, `Tegas`) yang langsung memperbarui teks di textarea draf pesan.
+     - **3 Tombol Keputusan:**
+       1. `Setujui & Buat Change Order` → memicu `generate_change_order_pdf`, `create_approval_link`, `schedule_reminder`.
+       2. `Gratiskan Demi Relasi (Goodwill)` → menandai revisi sebagai *complimentary*, mencetak draf pesan sopan yang menegaskan ini bonus khusus, tanpa menerbitkan invoice.
+       3. `Minta Klarifikasi` → (muncul utama untuk `GRAY_AREA`) menyiapkan pertanyaan spesifik ke klien sebelum menentukan biaya.
+   - **State 3 — Approved / Output Siap Kirim:**
+     - Nomor dokumen *Change Order* (mis. `CO-2026-001`) + badge status respons klien (`Menunggu Klien` / `Disetujui Klien` / `Perlu Diskusi`).
+     - Tombol **Unduh / Preview PDF Change Order**.
+     - Kotak **Link Persetujuan Klien (`/approve/:token`)** dengan tombol *Copy Link* + *Buka Halaman Klien*.
+     - Tombol utama hijau: **Kirim via WhatsApp (`wa.me`)** yang langsung membuka chat WA klien dengan draf pesan + link sudah terisi otomatis *(plus indikator kirim Cloud API jika adapter aktif)*.
+     - **Daftar Pengingat Terjadwal (`schedule_reminder`):** Baris jadwal `H+1`, `H+3`, `H+7` beserta pratinjau draf pesan pengingat dan toggle *Batalkan / Tandai Lunas*.
+
+---
+
+### Halaman 4: Halaman Persetujuan Publik Klien (`/approve/[token]`)
+**Target Pengguna:** Klien dari freelancer (dibuka dari link WA atau QR Poster **tanpa login**).  
+**Desain Wajib:** *Mobile-First* (maksimal lebar baca `640px` di tengah layar agar enak dilihat di HP maupun desktop), bersih, resmi, dan bebas jargon teknis AI.
+
+**Elemen Halaman:**
+1. **Header Resmi:** Nama Freelancer/Studio, Nomor Dokumen (`CO-2026-001`), Tanggal Terbit, dan Status Saat Ini (`Menunggu Persetujuan Anda`).
+2. **Kotak Konteks Proyek:** Nama proyek & ringkasan kesepakatan awal (kuota revisi & deadline awal) supaya klien ingat batas awal.
+3. **Detail Perubahan (*Change Order*):**
+   - Permintaan tambahan dari chat.
+   - Rincian estimasi waktu kerja & **Biaya Tambahan** (ditampilkan jelas).
+   - **Penyesuaian Deadline** (`Tanggal Lama → Tanggal Baru`).
+4. **Tombol Preview / Unduh PDF Resmi** (`change-order.pdf`).
+5. **Area Keputusan Klien:**
+   - Input opsional: *Catatan untuk freelancer*.
+   - Primary CTA: **Setuju dengan Tambahan Biaya & Deadline**.
+   - Secondary CTA: **Minta Diskusi / Belum Setuju**.
+6. **Confirmation State (Setelah Klien Klik):**
+   - Tampilan tanda terima ringkas: *"Persetujuan tercatat pada [Tanggal & Jam WIB]"*, lengkap dengan tombol unduh ulang PDF. Status di Workspace Kolom 3 milik freelancer langsung ikut berubah menjadi `Disetujui Klien`.
+
+**State Khusus:** Jika token tidak ditemukan/kedaluwarsa, tampilkan halaman 404 ramah dengan instruksi menghubungi freelancer.
+
+---
+
+### Halaman 5: Pengaturan Proyek, Kalender & WhatsApp (`/projects/[id]/settings` atau Drawer)
+Bisa dibuat sebagai **Drawer/Modal** dari tombol pengaturan di Header Workspace agar alur tidak keluar dari konteks:
+- **Edit Scope & Tarif:** Ubah tarif per jam atau kuota revisi jika ada perubahan kesepakatan manual.
+- **Kalender Beban Kerja (`read_calendar`):**
+  - Toggle/status koneksi **Google Calendar** (atau daftar slot jadwal sibuk sintetis untuk simulasi demo agar juri bisa melihat alasan kenapa agen menggeser deadline).
+- **Kanal WhatsApp:**
+  - Pengisian nomor WhatsApp klien untuk tombol `wa.me`.
+  - Status **Mode Co-Pilot (Aktif)** dan informasi konfigurasi **Meta Cloud API Webhook** *(Stretch)*.
+
+---
+
+## 4. Checklist Review untuk Tim UI/UX (Raffi & Tim)
+
+Mohon dicek & disepakati sebelum mulai membuat *high-fidelity mockup* di Figma:
+1. **Navigasi Mobile Workspace:** Apakah pola **Bottom Tab Bar 3 Tab** (`Chat` | `Agent Trace` | `Approval Gate`) di layar HP sudah paling nyaman dan tidak membuat pengguna bingung?
+2. **Penonjolan Visual Approval Gate:** Bagaimana desain kartu *Approval Gate* agar terasa jelas bedanya antara **"AI baru mengusulkan"** vs **"Sudah resmi disetujui & siap dikirim ke klien"**?
+3. **Komponen Nada Pesan:** Apakah 3 pilihan nada (*Sopan & Hangat*, *Profesional Netral*, *Tegas*) dibuat bentuk *segmented control / pills* di atas textarea draf pesan?
+4. **Identitas Visual & Poster:** Pemilihan palet warna utama, font yang terbaca rapi di nominal rupiah (`tabular-nums`), dan desain halaman `/` supaya tampil meyakinkan saat QR Poster `1080×1350` di-scan juri.
+5. **Microcopy Indonesia:** Memastikan seluruh label tombol, status *badge*, dan pesan contoh terasa natural untuk freelancer Indonesia (bukan terjemahan kaku bahasa Inggris).

@@ -56,3 +56,4 @@ Aksi ke luar (kirim ke klien) **selalu** melewati approval freelancer.
 - [docs/scope.md](scope.md) — Batas lingkup proyek (*In-Scope MVP*, *Stretch*, *Out-of-Scope*), *Definition of Done*, dan usulan pembagian peran tim.
 - [docs/research.md](research.md) — Data makro BPS & Ekraf terverifikasi, analisis celah kompetitor, serta panduan + tracker wawancara 8–10 freelancer.
 - [docs/architecture.md](architecture.md) — Alur *Human-in-the-Loop*, spesifikasi 7 tools agen, rancangan UI 3 kolom, skema DB, kontrak API, dan pilihan tech stack.
+- [docs/ui-pages.md](ui-pages.md) — Konsep halaman website, wireframe spec, perilaku responsif Desktop–Mobile (PWA), dan checklist review untuk tim UI/UX.
