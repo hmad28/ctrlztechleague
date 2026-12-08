@@ -70,7 +70,34 @@ Untuk menjaga fokus dan menghindari bug saat demo:
 
 ---
 
-## 3. Definisi Selesai (Definition of Done) untuk Submission 6 Januari 2027
+## 3. Scope & Klasifikasi Tools AI yang Diunggulkan
+
+Bagian ini mengunci **tools agen mana saja yang menjadi inovasi unggulan produk** (dan membuktikan Revisi-Kasir adalah *Agentic AI* yang terukur, bukan sekadar *chatbot wrapper* biasa) beserta batasan teknis MVP-nya agar bisa dikerjakan sampai 6 Januari 2027.
+
+### A. 7 Tools Inti Unggulan (Wajib di MVP & Tampil di *Agent Trace*)
+
+| Pilar Inovasi | Tool Unggulan | Nilai Jual / Keunggulan Agentic | Batas Scope MVP (Wajib Jalan) |
+|---|---|---|---|
+| **1. Scope & Creep Intelligence** | `extract_scope` | Mengubah negosiasi chat/brief berantakan menjadi kontrak terstruktur (*deliverables*, kuota revisi, pengecualian) di DB. | Input teks brief / tempel chat awal (+ upload PDF teks sederhana); hasil bisa dikoreksi freelancer. *(Tanpa OCR dokumen scan kompleks).* |
+| **1. Scope & Creep Intelligence** | `classify_request` | Deteksi 3 label (`IN_SCOPE`, `GRAY_AREA`, `OUT_OF_SCOPE`) dengan **clause traceability** (menunjuk poin kesepakatan mana yang terlewati) + update sisa kuota revisi. | Analisis kontekstual LLM terhadap scope DB & riwayat chat di *Chat Monitor*. |
+| **2. Objective Valuation & Scheduling** | `estimate_cost` | Mengatasi rasa **sungkan menagih** dengan rincian jam kerja × tarif freelancer secara transparan. | LLM memecah komponen kerja & rentang jam; **perkalian biaya rupiah dihitung deterministik oleh backend** agar angka tidak pernah halusinasi. |
+| **2. Objective Valuation & Scheduling** | `read_calendar` | Agen **sadar beban kerja nyata** sebelum mengusulkan pergeseran deadline agar jadwal tidak bentrok dengan proyek lain. | Mode **Hybrid**: membaca jadwal sintetis di DB saat demo 1-klik juri (anti-gagal tanpa login), dan siap disambung ke Google Calendar API OAuth. |
+| **3. Human-Gated Execution** | `generate_change_order_pdf` | Mengubah kesepakatan chat informal menjadi dokumen *Change Order / Addendum* PDF yang rapi dan profesional dalam hitungan detik. | **Terkunci Approval Gate:** hanya boleh dieksekusi backend setelah freelancer klik *Approve & Bill*. Generate PDF di server (tanpa editor layout bebas). |
+| **3. Human-Gated Execution** | `create_approval_link` | Menciptakan jejak tertulis (*audit trail*) ringan: klien cukup klik **Setuju** lewat link `/approve/:token` tanpa perlu buat akun, plus tombol **Kirim via WA (`wa.me`)**. | Token acak unik + pencatatan keputusan & *timestamp* di DB. *(Tanpa tanda tangan digital tersertifikasi/e-meterai).* |
+| **3. Human-Gated Execution** | `schedule_reminder` | Menjaga *cashflow* freelancer tanpa perlu canggung menagih berulang kali lewat jadwal tindak lanjut bertahap (H+1, H+3, H+7). | Mencatat antrean jadwal & draf pesan pengingat di DB/UI yang tetap butuh persetujuan kirim dari freelancer. *(Tanpa cron WA/email blast otomatis penuh).* |
+
+### B. Tools Tambahan / Stretch (Opsional Jika MVP Sudah Stabil)
+- `whatsapp_cloud_adapter`: Menerima webhook masuk dari nomor **Meta WhatsApp Business Cloud API** (*Test Number*) dan mengirim pesan setelah *Approval Gate* (patuh *24-hour window* & aturan *Message Template*).
+- `analytics_revenue_protected`: Menghitung total nilai revisi yang berhasil diselamatkan (*billed*) vs digratiskan demi relasi (*goodwill*) per freelancer.
+
+### C. Tools yang Sengaja Dilarang (*Out-of-Scope*)
+- `auto_reply_or_auto_bill`: Mengirim tagihan atau menolak permintaan klien secara otomatis tanpa klik *Approval Gate* manusia.
+- `payment_gateway_settlement`: Menarik dana, verifikasi mutasi bank otomatis, atau menahan dana *escrow*.
+- `unofficial_wa_scraper`: Integrasi library *unofficial* (`Baileys` / `whatsapp-web.js`) yang melanggar ToS Meta.
+
+---
+
+## 4. Definisi Selesai (Definition of Done) untuk Submission 6 Januari 2027
 Proyek dinyatakan siap kumpul jika seluruh skenario demo berikut berjalan lancar tanpa error di URL produksi:
 - [ ] Juri/pengunjung dapat mencoba **1-klik Demo Workspace** tanpa harus daftar rumit (tersedia akun demo + data sintetis video editor / web dev / desainer).
 - [ ] Alur 3 kolom utama terlihat jelas di UI: **Chat & Brief Monitor** ↔ **Agent Trace (Tool Calls Transparan)** ↔ **Approval Gate & Output Change Order**.
@@ -80,7 +107,7 @@ Proyek dinyatakan siap kumpul jika seluruh skenario demo berikut berjalan lancar
 
 ---
 
-## 4. Usulan Pembagian Peran Tim `ctrlz`
+## 5. Usulan Pembagian Peran Tim `ctrlz`
 *(Untuk didiskusikan & dikunci bersama seluruh anggota)*
 
 | Anggota | Peran Utama | Tanggung Jawab Inti |
