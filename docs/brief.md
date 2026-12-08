@@ -41,7 +41,7 @@ Aksi ke luar (kirim ke klien) **selalu** melewati approval freelancer.
 - [ ] Nama produk final
 - [x] Tech stack: **SvelteKit (TS) + Tailwind CSS** (Frontend), **Go Fiber** (Backend & AI Agent), **Google Gemini API** (LLM & Tool Calling), **PostgreSQL** (Database), **`maroto` v2** (PDF) — lihat [docs/architecture.md](architecture.md).
 - [ ] Integrasi WhatsApp: inti atau bonus? Jalur resmi hanya WhatsApp Cloud API (webhook, aturan template/24 jam). Library tidak resmi berisiko kena ban dan melanggar ToS. Usulan: demo inti lewat input tempel/web chat, WA sebagai tambahan.
-- [ ] Pembagian peran tim (sebagian sudah pasti, lihat [docs/scope.md](scope.md) §5)
+- [ ] Pembagian peran tim
 
 ## Checklist Pengumpulan (deadline 6 Jan 2027, 23.59 WIB)
 - [ ] Proposal teknis PDF (maks. 10 hal. isi, TNR 12, spasi 1,5, margin 4-3-3-3, template cover resmi)
