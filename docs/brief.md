@@ -9,7 +9,7 @@ Freelancer digital (video editor, desainer, web developer) sering mengerjakan re
 
 ## Bukti & Data (status)
 - **BPS (Sakernas Agustus 2025)** hanya untuk konteks makro: 57,80% pekerja berstatus informal dan minim perlindungan kontrak. **Jangan** diklaim sebagai jumlah freelancer digital, karena kategori "pekerja bebas non-pertanian" juga mencakup konstruksi dan angkutan.
-- **Data freelancer digital:** `TODO`, cari dari laporan ekonomi kreatif, platform freelance, atau survei pekerja digital.
+- **Data freelancer digital:** Sudah dirangkum di [docs/research.md](research.md) (BPS & Kemenekraf: tenaga kerja Ekonomi Kreatif naik dari 26,48 juta pada 2024 menjadi 27,40 juta pada 2025 / 18,70% tenaga kerja nasional, ~63% Gen Z & Milenial).
 - **Wawancara validasi:** `TODO`, target 8–10 narasumber dan sebagian bukan teman dekat. Contoh hasil yang dicari: "x dari 10 narasumber tidak punya kontrak tertulis".
 
 Pertanyaan wawancara inti:
@@ -51,3 +51,8 @@ Aksi ke luar (kirim ke klien) **selalu** melewati approval freelancer.
 - [ ] Poster 1080×1350 (4:5) + QR ke preview tanpa login
 - [ ] Surat pernyataan orisinalitas (deklarasikan penggunaan alat AI)
 - [ ] Semua data demo sintetis/fiktif
+
+## Dokumen Terkait (`/docs`)
+- [docs/scope.md](scope.md) — Batas lingkup proyek (*In-Scope MVP*, *Stretch*, *Out-of-Scope*), *Definition of Done*, dan usulan pembagian peran tim.
+- [docs/research.md](research.md) — Data makro BPS & Ekraf terverifikasi, analisis celah kompetitor, serta panduan + tracker wawancara 8–10 freelancer.
+- [docs/architecture.md](architecture.md) — Alur *Human-in-the-Loop*, spesifikasi 7 tools agen, rancangan UI 3 kolom, skema DB, kontrak API, dan pilihan tech stack.
