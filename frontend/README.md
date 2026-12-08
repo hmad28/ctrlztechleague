@@ -1,3 +1,3 @@
-# Frontend
+# Frontend — SvelteKit + Tailwind CSS
 
-Belum diinisialisasi. Tunggu keputusan tech stack (lihat `docs/brief.md` bagian Keputusan Terbuka).
+Belum diinisialisasi. Stack terkunci: **SvelteKit (TypeScript) + Tailwind CSS** (lihat [docs/architecture.md](../docs/architecture.md) dan [docs/ui-pages.md](../docs/ui-pages.md)).

@@ -126,20 +126,20 @@ Untuk menjembatani kebiasaan freelancer Indonesia yang deal lewat WhatsApp tanpa
 
 ---
 
-## 6. Pilihan Tech Stack (Untuk Dikunci Tim)
+## 6. Tech Stack Terkunci (Keputusan Tim)
 
-Belum ada keputusan final di repo; berikut **opsi yang paling sesuai dengan skill tim** (Rey: Next.js/TS, Evelyn: Node.js/Express/Prisma/PostgreSQL/AI, Hammad: Fullstack Next.js/Security):
+Berdasarkan kesepakatan tim **ctrlz** untuk mengutamakan performa ringan, kecepatan iterasi backend, dan kenyamanan UI interaktif 3 kolom sebelum deadline **6 Januari 2027**:
 
-| Komponen | Opsi Rekomendasi Utama | Alternatif |
+| Komponen | Pilihan Terkunci | Keterangan |
 |---|---|---|
-| **Frontend** | **Next.js (App Router) + TypeScript + Tailwind CSS** | React + Vite |
-| **Backend + Agent** | **Node.js / TypeScript (Express atau Hono) + Prisma** *(atau Next.js API Routes jika ingin 1 repo monolith cepat)* | Python **FastAPI** (kalau ingin ekosistem agen Python/LangGraph) |
-| **LLM & Tool Calling** | **Google Gemini API (`gemini-2.5-flash` / `2.5-pro`)** via official SDK dengan native Function Calling & Structured Output | OpenAI / OpenRouter fallback |
-| **Database** | **PostgreSQL (Supabase / Neon)** | SQLite (khusus dev lokal cepat) |
-| **PDF Generator** | **PDFKit / `@react-pdf/renderer`** di server | HTML-to-PDF |
-| **Hosting** | **Vercel** (Frontend + API) atau **Vercel** (Frontend) + **Railway/Render/Cloud Run** (Backend) | VPS / Cloudflare |
+| **Frontend** | **SvelteKit (TypeScript) + Tailwind CSS** | Ringan, *file-based routing* (`/`, `/projects/[id]`, `/approve/[token]`), dan *reactivity* natural untuk Workspace 3 kolom + PWA mobile tabs. |
+| **Backend + Agent** | **Go + Fiber** | Performa tinggi, struktur API & *concurrency* bersih untuk orkestrasi 7 tools agen, validasi token publik, dan adapter webhook. |
+| **LLM & Tool Calling** | **Google Gemini API (`gemini-2.5-flash` / `2.5-pro`)** | Menggunakan official Go SDK (`google.golang.org/genai`) dengan native *Function Calling* & *Structured Output*. |
+| **Database** | **PostgreSQL (Supabase / Neon) + `pgx` / `gorm`** | Skema relasional untuk proyek, chat, *change order*, *agent traces*, dan *reminders*. |
+| **PDF Generator** | **`maroto` v2** (di Go) | Generate PDF *Change Order* langsung di server Go tanpa dependensi browser headless. |
+| **Kalender** | **Google Calendar API v3** (`google.golang.org/api/calendar/v3`) | Mode hybrid dengan *fallback* jadwal sintetis di DB saat mode demo 1-klik. |
+| **Hosting** | **Vercel / Cloudflare Pages** (Frontend) + **Railway / Render / Fly.io** (Backend Go) | HTTPS aktif untuk QR Poster & webhook. |
 
-### Keputusan yang Perlu Dikunci Berikutnya:
+### Keputusan yang Masih Perlu Dikunci Berikutnya:
 - [ ] **Nama produk final:** tetap **Revisi-Kasir** atau ubah ke nama komersial lain?
-- [ ] **Arsitektur kode:** Full TypeScript (`Next.js` + `Node/Express/Prisma`) atau split `Next.js` + `Python FastAPI`?
 - [ ] **Auth demo:** 1-klik Demo Account (wajib untuk juri & QR Poster tanpa login) + opsi login Google/email standar.

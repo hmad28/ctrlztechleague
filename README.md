@@ -19,10 +19,17 @@ Karya tim **ctrlz** untuk Tech League 2026 (GDGoC IPB), cabang Software Developm
 5. **Approval gate (human-in-the-loop)**: tidak ada yang terkirim ke klien sebelum freelancer menyetujuinya.
 
 ## 3. Tech Stack
-`TODO`: belum diputuskan (lihat [docs/brief.md](docs/brief.md)).
+- **Frontend:** SvelteKit (TypeScript) + Tailwind CSS (Responsif Desktop 3-Kolom & Mobile PWA)
+- **Backend & AI Agent:** Go (Fiber) + Google Gemini API (`google.golang.org/genai`)
+- **Database:** PostgreSQL (`pgx` / Supabase atau Neon)
+- **PDF & Calendar:** `maroto` v2 (Change Order PDF) + Google Calendar API v3 (dengan *fallback* jadwal sintetis untuk demo)
+- **Hosting:** Vercel / Cloudflare Pages (Frontend) & Railway / Render / Fly.io (Backend Go)
 
 ## 4. System Prerequisites
-`TODO`
+- **Node.js** >= 20 & **npm/pnpm** (untuk SvelteKit frontend)
+- **Go** >= 1.23 (untuk Go Fiber backend)
+- **PostgreSQL** (lokal atau Neon/Supabase)
+- **Google Gemini API Key** (untuk eksekusi 7 tools agen AI)
 
 ## 5. Environment Variables
 Salin `.env.example` ke `.env`, lalu isi nilainya. Jangan pernah commit `.env`.
