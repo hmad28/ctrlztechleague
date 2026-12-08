@@ -26,16 +26,36 @@ Karya tim **ctrlz** untuk Tech League 2026 (GDGoC IPB), cabang Software Developm
 - **Hosting:** Vercel / Cloudflare Pages (Frontend) & Railway / Render / Fly.io (Backend Go)
 
 ## 4. System Prerequisites
-- **Node.js** >= 20 & **npm/pnpm** (untuk SvelteKit frontend)
-- **Go** >= 1.23 (untuk Go Fiber backend)
-- **PostgreSQL** (lokal atau Neon/Supabase)
+- **Node.js** `^20.19` atau `>=22.12` + npm (frontend SvelteKit 3 / Vite 8)
+- **Go** >= 1.26 (backend Fiber v3; Go versi lebih lama akan otomatis mengunduh toolchain 1.26)
+- **PostgreSQL** (opsional saat awal): `docker compose up -d`, instalasi lokal, atau Neon/Supabase
 - **Google Gemini API Key** (untuk eksekusi 7 tools agen AI)
 
 ## 5. Environment Variables
-Salin `.env.example` ke `.env`, lalu isi nilainya. Jangan pernah commit `.env`.
+Tiap aplikasi punya `.env.example` sendiri. Salin ke `.env` lalu isi. Jangan pernah commit `.env`.
+
+| File | Variabel |
+|---|---|
+| `backend/.env` | `PORT`, `DATABASE_URL`, `FRONTEND_ORIGIN` (CORS, pisahkan dengan koma), `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| `frontend/.env` | `PUBLIC_API_BASE_URL` (URL backend) |
 
 ## 6. Getting Started
-`TODO`
+```sh
+# 1. (opsional) database lokal
+docker compose up -d
+
+# 2. backend -> http://localhost:8080/api/health
+cd backend
+cp .env.example .env
+go run ./cmd/server
+
+# 3. frontend -> http://localhost:5173 (terminal lain)
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+Landing page menampilkan status koneksi backend. Tanpa `DATABASE_URL`, backend tetap jalan dengan status `db: disabled`.
 
 ## 7. Usage Example
 `TODO`
@@ -49,8 +69,9 @@ Salin `.env.example` ke `.env`, lalu isi nilainya. Jangan pernah commit `.env`.
 ## Struktur Repo
 ```
 .
-├── docs/          # brief, catatan riset, proposal
-├── frontend/      # antarmuka pengguna
-├── backend/       # API, database, agen AI + tools
-└── assets/        # screenshot untuk lampiran proposal, poster
+├── docs/               # brief, riset, scope, arsitektur, konsep UI
+├── frontend/           # SvelteKit 3 + Tailwind 4 (lihat frontend/README.md)
+├── backend/            # Go + Fiber v3 + pgx, agen AI (lihat backend/README.md)
+├── assets/             # screenshot untuk lampiran proposal, poster
+└── docker-compose.yml  # Postgres lokal (opsional)
 ```
