@@ -107,12 +107,30 @@ Proyek dinyatakan siap kumpul jika seluruh skenario demo berikut berjalan lancar
 
 ---
 
-## 5. Usulan Pembagian Peran Tim `ctrlz`
-*(Untuk didiskusikan & dikunci bersama seluruh anggota)*
+## 5. Pembagian Peran Tim `ctrlz`
+*Status 8 Des 2026: belum final. Yang tertulis di bawah hanya yang sudah pasti. Sisanya diputuskan bersama, lalu dokumen ini diperbarui.*
 
-| Anggota | Peran Utama | Tanggung Jawab Inti |
+### A. Yang Sudah Pasti
+| Anggota | Status | Keterangan |
 |---|---|---|
-| **Rey** | **Frontend Lead & Integrator** | UI workspace 3-kolom, halaman approval publik klien (`/approve/:token`), koneksi API frontend–backend, dokumentasi repo. |
-| **Evelyn** | **AI Pipeline, Backend & Proposal Lead** | Desain prompt & *tool calling* agen (`extract_scope` s.d. `schedule_reminder`), API backend/database, penulisan proposal teknis & olah data riset. |
-| **Hammad** | **Fullstack, Automation & QA/Security** | Pembuatan PDF change order, integrasi Google Calendar / WA Cloud API (jika masuk), validasi keamanan endpoint/token, pengujian alur *end-to-end*. |
-| **Raffi** | **UI/UX Design & Visual Deliverables** | Wireframe & desain UI di Figma, user flow, desain Poster `1080×1350` (4:5) + QR preview, aset visual proposal & video demo. |
+| **Rey** | Kapten / ketua tim | Condong ke **Backend**. Sebagai ketua: perwakilan ke panitia & penanda tangan Surat Orisinalitas. |
+| **Evelyn** | Pegang **Proposal Teknis** | Fokus menyusun dokumen proposal. |
+| **Raffi** | Condong ke **UI/UX** | |
+| **Hammad** | Sudah mengerjakan **setup awal repo, FE & BE** | Peran lanjutan belum ditentukan (paralel/pendukung). |
+
+Semua anggota bisa *fullstack*. Guidebook (hal. 22) mewajibkan setiap presenter final mampu menjelaskan kode, arsitektur, dan logika agen, jadi setiap anggota sebaiknya memegang minimal satu modul.
+
+### B. Berkas Pengumpulan (deadline 6 Jan 2027, 23.59 WIB)
+| Berkas | Penanggung jawab |
+|---|---|
+| Proposal Teknis (PDF, maks. 10 MB) | Evelyn |
+| Poster karya (JPG/PNG, maks. 5 MB) | *belum ditentukan* |
+| Surat Pernyataan Orisinalitas (PDF, maks. 2 MB) | Rey (ketua, tanda tangan); penyusun *belum ditentukan* |
+| Tautan repositori kode | *belum ditentukan* |
+| Tautan aplikasi berjalan | *belum ditentukan* |
+| Tautan video demonstrasi | *belum ditentukan* |
+
+### C. Belum Diputuskan
+- [ ] Pemilik modul kode (agen/tools, workspace FE, approval gate + PDF + halaman `/approve`, deploy)
+- [ ] Penanggung jawab poster, video demo, repo, dan deploy
+- [ ] Target aplikasi stabil di URL produksi (usulan: 3 Jan 2027, karena screenshot proposal, poster, dan video bergantung pada aplikasi live)
