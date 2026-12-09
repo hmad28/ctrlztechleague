@@ -15,7 +15,7 @@
 Agen AI membaca brief awal proyek, memantau permintaan revisi klien, mendeteksi permintaan di luar kesepakatan (*scope creep*), menghitung estimasi biaya dan pergeseran deadline berdasarkan beban kalender, lalu menyusun draf *change order* PDF dan pesan sopan. **Seluruh aksi ke luar wajib melewati *Human Approval Gate* terlebih dahulu.**
 
 ### Tujuan Terukur (MVP Lomba)
-1. Menghilangkan hambatan *"sungkan menagih"* lewat rincian jam × tarif yang objektif dan draf komunikasi sopan.
+1. Menghilangkan hambatan *"sungkan menagih"* lewat perhitungan berbasis **Rate Card jasa** (*Ringan / Sedang / Berat* + estimasi lama pengerjaan) yang objektif dan draf komunikasi sopan.
 2. Mengubah kesepakatan chat informal menjadi jejak tertulis ringan (*Change Order PDF* + tautan persetujuan klien `/approve/:token` tanpa login).
 3. Menampilkan proses berpikir & pemanggilan **7 tools agen** secara transparan di UI (*Agent Trace*).
 
@@ -37,7 +37,8 @@ Agen AI membaca brief awal proyek, memantau permintaan revisi klien, mendeteksi 
 flowchart TD
     START(["Freelancer / Juri Buka App"]) --> MODE{"Pilih Jalur"}
     MODE -->|"1-Klik Demo Sintetis"| WS["Workspace 3 Kolom (/projects/id)"]
-    MODE -->|"Proyek Baru"| INPUT["Input Brief Awal + Tarif + Kuota Revisi"]
+    MODE -->|"Proyek Baru"| RATE["Pilih atau Setup Rate Card Jasa"]
+    RATE --> INPUT["Input Brief Awal + Nilai Kontrak + Kuota Revisi"]
     INPUT -->|"Tool: extract_scope"| CONFIRM["Review & Konfirmasi Scope oleh Freelancer"]
     CONFIRM --> WS
 
@@ -60,10 +61,11 @@ flowchart TD
 
 ## 4. Kebutuhan Fungsional & Kriteria Penerimaan
 
-### FR-01: Ekstraksi & Konfirmasi Scope (`extract_scope`)
-- **Deskripsi:** Mengubah teks brief atau salinan chat deal awal menjadi struktur scope (*deliverables*, format, jumlah maksimal revisi, tarif dasar per jam, deadline awal, nilai kontrak).
+### FR-01: Setup Rate Card per Jasa & Ekstraksi Scope (`extract_scope`)
+- **Deskripsi:** Freelancer dapat menyiapkan standar biaya (*Rate Card*) untuk tiap jenis jasa yang ia tawarkan (berdasarkan bobot pekerjaan *Ringan / Sedang / Berat* dalam persentase nilai kontrak, nominal tetap, atau tarif lama pengerjaan, lengkap dengan *smart default*). Saat membuka proyek baru, sistem mengekstrak struktur scope dari brief/chat awal dan mengaitkannya ke Rate Card tersebut.
 - **Acceptance Criteria:**
-  - Hasil ekstraksi tampil untuk diedit/dikonfirmasi manusia sebelum proyek aktif.
+  - Tersedia halaman `/rate-cards` untuk menambah/mengubah standar biaya per jasa tanpa memaksa konfigurasi rumit di awal demo.
+  - Hasil ekstraksi scope tampil untuk diedit/dikonfirmasi manusia sebelum proyek aktif.
   - Proyek tersimpan ke PostgreSQL (`projects`) dan bisa langsung dibuka di Workspace 3 kolom.
 
 ### FR-02: Chat Monitor & Klasifikasi *Scope Creep* (`classify_request`)
@@ -73,11 +75,11 @@ flowchart TD
   - Agen wajib menyertakan alasan (*clause traceability*) yang merujuk ke kesepakatan di `projects`.
   - Jika `IN_SCOPE` dan kuota masih ada, `revisions_used` bertambah tanpa membuka *change order* berbayar.
 
-### FR-03: Estimasi Biaya & Cek Jadwal Kalender (`estimate_cost` + `read_calendar`)
-- **Deskripsi:** Untuk `OUT_OF_SCOPE` / `GRAY_AREA`, agen memetakan estimasi jam kerja dan mengecek beban jadwal agar deadline baru realistis.
+### FR-03: Estimasi Biaya Berbasis Rate Card & Cek Jadwal Kalender (`estimate_cost` + `read_calendar`)
+- **Deskripsi:** Untuk `OUT_OF_SCOPE` / `GRAY_AREA`, agen memetakan **bobot kompleksitas** (*Ringan / Sedang / Berat*) serta **estimasi lama pengerjaan** (jam/hari kerja), lalu mengecek beban jadwal agar deadline baru realistis.
 - **Acceptance Criteria:**
-  - LLM menaksir rentang jam & rincian tugas, sedangkan **perkalian `estimated_hours * hourly_rate` dihitung deterministik di backend Go** (mencegah halusinasi nominal).
-  - `read_calendar` mendukung **Google Calendar API v3** dengan *fallback* jadwal sintetis di DB saat mode demo tanpa login.
+  - LLM menilai bobot perubahan (`minor` / `moderate` / `major`), komponen tugas, dan estimasi durasi kerja; **perhitungan nominal rupiah dijalankan secara deterministik di backend Go** berdasarkan Rate Card proyek (`contract_value * % tier`, nominal tetap, atau tarif durasi) untuk mencegah halusinasi angka.
+  - `read_calendar` mendukung **Google Calendar API v3** dengan *fallback* jadwal sintetis di DB saat mode demo tanpa login berdasarkan estimasi lama pengerjaan.
   - Seluruh langkah eksekusi tercatat di tabel `agent_traces` dan langsung tampil pada Kolom 2 (*Agent Trace*).
 
 ### FR-04: Human Approval Gate (*Human-in-the-Loop*)
@@ -124,8 +126,8 @@ sequenceDiagram
     API->>DB: Catat agent_traces (step 1)
 
     API->>AI: Jalankan estimate_cost + read_calendar
-    AI-->>API: Estimasi jam + slot kalender
-    API->>API: Hitung biaya deterministik (jam * hourly_rate)
+    AI-->>API: Bobot (Sedang) + estimasi durasi + slot kalender
+    API->>API: Hitung biaya deterministik dari Rate Card proyek
     API->>DB: Simpan change_orders (gate_decision = pending) + agent_traces
     API-->>F: Tampilkan Trace + Panel Approval Gate (MENUNGGU USER)
 
@@ -166,10 +168,13 @@ stateDiagram-v2
 
 ---
 
-## 7. Entity Relationship Diagram (Sinkron dengan `001_init.sql`)
+## 7. Entity Relationship Diagram (Baseline `001_init.sql` + Rencana `002_rate_cards.sql`)
+
+*(Catatan sinkronisasi repo: `001_init.sql` yang sudah di-scaffold memiliki 5 tabel inti dengan kolom `hourly_rate` pada `projects`. Untuk mendukung fitur **Rate Card per Jasa** di atas secara penuh, disiapkan migrasi `002_rate_cards.sql` untuk menambah entitas `rate_cards`, kolom `pricing_mode` & `rate_rules_json` pada `projects`, serta `complexity_tier` pada `change_orders`.)*
 
 ```mermaid
 erDiagram
+    rate_cards ||--o{ projects : "menjadi_acuan"
     projects ||--o{ client_messages : "memiliki"
     projects ||--o{ change_orders : "menghasilkan"
     projects ||--o{ agent_traces : "mencatat"
@@ -177,8 +182,17 @@ erDiagram
     client_messages ||--o{ agent_traces : "ditelusuri"
     change_orders ||--o{ reminders : "menjadwalkan"
 
+    rate_cards {
+        bigserial id PK
+        text service_name
+        text pricing_mode
+        jsonb rules_json
+        boolean is_default
+    }
+
     projects {
         bigserial id PK
+        bigint rate_card_id FK
         text title
         text client_name
         text client_whatsapp
@@ -187,6 +201,8 @@ erDiagram
         jsonb deliverables_json
         int revision_quota
         int revisions_used
+        text pricing_mode
+        jsonb rate_rules_json
         bigint hourly_rate
         date initial_deadline
         bigint contract_value
@@ -210,6 +226,7 @@ erDiagram
         bigint source_message_id FK
         text document_number UK
         text summary
+        text complexity_tier
         numeric estimated_hours
         bigint additional_fee
         date proposed_deadline

@@ -18,8 +18,9 @@ Agar tim tidak terjebak membangun fitur yang terlalu luas (*over-engineering*) s
 ### A. In-Scope — MVP Wajib (Harus Jadi & Teruji untuk Demo & Preliminary)
 Semua fitur di bawah ini membentuk alur *end-to-end* yang wajib berjalan mulus dengan data sintetis/fiktif saat penjurian:
 
-1. **Workspace Proyek & Ekstraksi Scope (`extract_scope`)**
-   - Input teks brief / kesepakatan chat awal proyek (atau upload PDF/teks brief sederhana) beserta tarif dasar freelancer (per jam atau per item revisi) dan kuota revisi awal.
+1. **Setup Rate Card per Jasa & Ekstraksi Scope (`extract_scope`)**
+   - Freelancer dapat mengatur **Rate Card** sesuai jasa yang dibuka (mis. *Video Editing*, *Web Development*, *Desain Grafis*) dengan pilihan aturan biaya berdasarkan **bobot pekerjaan** (*Ringan*, *Sedang*, *Berat* — persentase dari nilai kontrak atau nominal tetap) dan/atau **lama pengerjaan** (harian/per jam), lengkap dengan *preset* default agar langsung siap pakai saat demo.
+   - Input teks brief / kesepakatan chat awal proyek (atau upload PDF/teks brief sederhana), memilih Rate Card jasa terkait, nilai kontrak awal, serta kuota revisi awal.
    - Agen mengekstrak struktur scope (daftar *deliverable*, format output, kuota revisi tersisa, deadline awal, nilai kontrak) dan menyimpannya ke database.
    - Freelancer dapat mengedit/mengonfirmasi hasil ekstraksi scope sebelum monitoring dimulai.
 
@@ -31,9 +32,10 @@ Semua fitur di bawah ini membentuk alur *end-to-end* yang wajib berjalan mulus d
      - `OUT_OF_SCOPE` (*scope creep* / revisi melebihi kuota / deliverable baru)
    - Menyertakan alasan singkat merujuk ke poin kesepakatan awal (*traceability*).
 
-3. **Estimasi Biaya & Pergeseran Deadline (`estimate_cost` + `read_calendar`)**
-   - Untuk permintaan `OUT_OF_SCOPE` atau `GRAY_AREA`, agen mengestimasi jam kerja tambahan × tarif freelancer.
-   - Agen mengecek jadwal beban kerja (*calendar slots* — integrasi Google Calendar API dengan *fallback* kalender jadwal sintetis di DB jika token/OAuth belum terhubung saat demo juri) untuk menghitung usulan pergeseran tanggal selesai yang realistis.
+3. **Estimasi Biaya Berbasis Rate Card & Pergeseran Deadline (`estimate_cost` + `read_calendar`)**
+   - Untuk permintaan `OUT_OF_SCOPE` atau `GRAY_AREA`, agen menilai **bobot kompleksitas** (*Ringan / Sedang / Berat*) dan **estimasi lama pengerjaan** (jam/hari kerja).
+   - Backend menghitung nominal biaya secara deterministik sesuai **Rate Card proyek** (persentase nilai kontrak per bobot, nominal tetap per bobot, atau tarif lama pengerjaan).
+   - Agen mengecek jadwal beban kerja (*calendar slots* — integrasi Google Calendar API dengan *fallback* kalender jadwal sintetis di DB jika token/OAuth belum terhubung saat demo juri) berdasarkan estimasi lama pengerjaan untuk menghitung usulan pergeseran tanggal selesai yang realistis.
 
 4. **Approval Gate — Human-in-the-Loop (Fitur Pembeda Utama)**
    - **Aturan mutlak:** Agen **dilarang keras** mengirim tagihan atau pesan penolakan/addendum ke klien secara otomatis.
@@ -80,7 +82,7 @@ Bagian ini mengunci **tools agen mana saja yang menjadi inovasi unggulan produk*
 |---|---|---|---|
 | **1. Scope & Creep Intelligence** | `extract_scope` | Mengubah negosiasi chat/brief berantakan menjadi kontrak terstruktur (*deliverables*, kuota revisi, pengecualian) di DB. | Input teks brief / tempel chat awal (+ upload PDF teks sederhana); hasil bisa dikoreksi freelancer. *(Tanpa OCR dokumen scan kompleks).* |
 | **1. Scope & Creep Intelligence** | `classify_request` | Deteksi 3 label (`IN_SCOPE`, `GRAY_AREA`, `OUT_OF_SCOPE`) dengan **clause traceability** (menunjuk poin kesepakatan mana yang terlewati) + update sisa kuota revisi. | Analisis kontekstual LLM terhadap scope DB & riwayat chat di *Chat Monitor*. |
-| **2. Objective Valuation & Scheduling** | `estimate_cost` | Mengatasi rasa **sungkan menagih** dengan rincian jam kerja × tarif freelancer secara transparan. | LLM memecah komponen kerja & rentang jam; **perkalian biaya rupiah dihitung deterministik oleh backend** agar angka tidak pernah halusinasi. |
+| **2. Objective Valuation & Scheduling** | `estimate_cost` | Mengatasi rasa **sungkan menagih** dengan menilai seberapa berat perubahan (*Ringan / Sedang / Berat*) + lama pengerjaannya sesuai **Rate Card jasa** milik freelancer. | LLM memetakan bobot kompleksitas, komponen kerja, & estimasi durasi; **nominal rupiah dihitung deterministik oleh backend** dari Rate Card proyek agar angka tidak pernah halusinasi. |
 | **2. Objective Valuation & Scheduling** | `read_calendar` | Agen **sadar beban kerja nyata** sebelum mengusulkan pergeseran deadline agar jadwal tidak bentrok dengan proyek lain. | Mode **Hybrid**: membaca jadwal sintetis di DB saat demo 1-klik juri (anti-gagal tanpa login), dan siap disambung ke Google Calendar API OAuth. |
 | **3. Human-Gated Execution** | `generate_change_order_pdf` | Mengubah kesepakatan chat informal menjadi dokumen *Change Order / Addendum* PDF yang rapi dan profesional dalam hitungan detik. | **Terkunci Approval Gate:** hanya boleh dieksekusi backend setelah freelancer klik *Approve & Bill*. Generate PDF di server (tanpa editor layout bebas). |
 | **3. Human-Gated Execution** | `create_approval_link` | Menciptakan jejak tertulis (*audit trail*) ringan: klien cukup klik **Setuju** lewat link `/approve/:token` tanpa perlu buat akun, plus tombol **Kirim via WA (`wa.me`)**. | Token acak unik + pencatatan keputusan & *timestamp* di DB. *(Tanpa tanda tangan digital tersertifikasi/e-meterai).* |

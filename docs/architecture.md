@@ -33,9 +33,9 @@ Agar **Agent Trace** terlihat jelas di antarmuka demo dan saat penjurian video, 
 
 | No | Nama Tool | Pemicu (*Trigger*) | Input Utama | Output Terstruktur |
 |---|---|---|---|---|
-| 1 | `extract_scope` | Freelancer membuat proyek / mengunggah brief | `raw_brief`, `hourly_rate`, `currency` | `deliverables[]`, `revision_quota`, `excluded_items[]`, `initial_deadline`, `project_value` |
+| 1 | `extract_scope` | Freelancer membuat proyek / mengunggah brief | `raw_brief`, `rate_card_id` (atau aturan rate), `contract_value`, `currency` | `deliverables[]`, `revision_quota`, `excluded_items[]`, `initial_deadline`, `project_value` |
 | 2 | `classify_request` | Pesan klien baru masuk di Chat Monitor | `project_id`, `client_message`, `current_scope`, `revisions_used` | `classification` (`IN_SCOPE` \| `GRAY_AREA` \| `OUT_OF_SCOPE`), `confidence`, `reasoning`, `matched_clause` |
-| 3 | `estimate_cost` | Klasifikasi = `OUT_OF_SCOPE` atau `GRAY_AREA` | `request_summary`, `hourly_rate`, `complexity_factors` | `estimated_hours_min`, `estimated_hours_max`, `recommended_fee`, `cost_breakdown[]` |
+| 3 | `estimate_cost` | Klasifikasi = `OUT_OF_SCOPE` atau `GRAY_AREA` | `request_summary`, `contract_value`, `rate_card_rules`, `pricing_mode` | `complexity_tier` (`minor` \| `moderate` \| `major`), `estimated_hours`, `recommended_fee`, `cost_breakdown[]` |
 | 4 | `read_calendar` | Berjalan paralel dengan `estimate_cost` | `freelancer_id`, `estimated_hours`, `current_deadline` | `busy_slots[]`, `suggested_new_deadline`, `delay_days`, `source` (`google_calendar` \| `demo_schedule`) |
 | 5 | `generate_change_order_pdf` | **Hanya setelah** freelancer klik `Approve & Bill` | `change_order_id`, `scope_summary`, `fee`, `new_deadline` | `pdf_url`, `document_number`, `generated_at` |
 | 6 | `create_approval_link` | Bersamaan dengan `generate_change_order_pdf` | `change_order_id`, `expires_in_days` | `approval_token` (unguessable UUID/nanoid), `public_url` (`/approve/:token`) |
@@ -47,11 +47,11 @@ Agar **Agent Trace** terlihat jelas di antarmuka demo dan saat penjurian video, 
 
 Untuk memudahkan UI/UX (Figma) dan Frontend:
 1. **Kolom Kiri — Scope & Chat Monitor:**
-   - Kartu ringkasan scope hasil `extract_scope` (jumlah revisi terpakai mis. `2/2`, daftar deliverable, tarif per jam).
+   - Kartu ringkasan scope hasil `extract_scope` (jumlah revisi terpakai mis. `2/2`, daftar deliverable, nama jasa & aturan **Rate Card** aktif).
    - Stream percakapan klien + tombol **"Simulasi Chat Klien / Tempel Pesan WA"** + preset skenario demo cepat (mis. skenario *Video Editor*, *Web Developer*, *Desainer Grafis*).
 2. **Kolom Tengah — Agent Trace (Transparansi AI):**
    - Timeline *real-time* / berurutan yang menampilkan langkah agen berpikir dan memanggil tool:
-     - contoh badge: `[1] classify_request -> OUT_OF_SCOPE` → `[2] estimate_cost -> +4 jam (Rp600.000)` → `[3] read_calendar -> Deadline +2 hari`.
+     - contoh badge: `[1] classify_request -> OUT_OF_SCOPE` → `[2] estimate_cost -> Bobot Sedang 20% (±4 jam = Rp600.000)` → `[3] read_calendar -> Deadline +2 hari`.
 3. **Kolom Kanan — Approval Gate & Action Panel:**
    - Menampilkan kartu status `MENUNGGU PERSETUJUAN FREELANCER`.
    - Pemilih **Nada Pesan** (`Sopan & Hangat`, `Profesional Netral`, `Tegas`), kotak edit nominal biaya & pesan, lalu 3 tombol aksi:
@@ -64,11 +64,19 @@ Untuk memudahkan UI/UX (Figma) dan Frontend:
 
 ## 4. Entitas Database Inti (Minimum Viable Schema)
 
+*(Catatan migrasi DB: `001_init.sql` masih memakai `hourly_rate` sebagai baseline; penambahan tabel `rate_cards` serta kolom `rate_card_id`, `pricing_mode`, `rate_rules_json`, dan `complexity_tier` disiapkan pada migrasi lanjutan `002_rate_cards.sql`.)*
+
 ```
+rate_cards
+- id, service_name (mis. "Video Editing"), pricing_mode ("complexity_percent" | "complexity_flat" | "effort_rate")
+- rules_json (contoh: {"minor_pct": 10, "moderate_pct": 20, "major_pct": 40, "hourly_rate": 150000})
+- is_default, created_at
+
 projects
-- id, title, client_name, client_whatsapp, category, raw_brief
-- deliverables_json, revision_quota, revisions_used, hourly_rate
-- initial_deadline, contract_value, status
+- id, rate_card_id (nullable FK), title, client_name, client_whatsapp, category, raw_brief
+- deliverables_json, revision_quota, revisions_used, contract_value
+- pricing_mode, rate_rules_json, hourly_rate (fallback/legacy)
+- initial_deadline, status
 
 client_messages
 - id, project_id, sender ("client" | "freelancer"), channel ("web_demo" | "wa_paste" | "wa_cloud_api"), content
@@ -77,7 +85,7 @@ client_messages
 
 change_orders
 - id, project_id, source_message_id, document_number
-- summary, estimated_hours, additional_fee, proposed_deadline
+- summary, complexity_tier ("minor" | "moderate" | "major"), estimated_hours, additional_fee, proposed_deadline
 - tone ("warm" | "neutral" | "firm"), drafted_message
 - gate_decision ("pending" | "approved_to_bill" | "waived_goodwill" | "clarify")
 - approval_token (unique), client_status ("waiting" | "accepted" | "declined")
@@ -97,6 +105,8 @@ reminders
 
 | Method & Endpoint | Fungsi | Catatan Keamanan |
 |---|---|---|
+| `GET /api/rate-cards` & `POST /api/rate-cards` | Ambil & simpan daftar Rate Card per jasa freelancer (beserta *preset* default) | Preset default tersedia untuk demo tanpa login |
+| `PUT /api/rate-cards/:id` | Perbarui aturan bobot (*Ringan/Sedang/Berat*) atau tarif lama kerja | Validasi persentase/nominal >= 0 |
 | `GET /api/projects` | Daftar proyek workspace + proyek demo sintetis | Data demo aman untuk preview publik |
 | `POST /api/projects/extract-scope` | Jalankan `extract_scope` dari brief mentah & simpan proyek | Validasi input & rate limit |
 | `POST /api/projects/:id/messages` | Tambah chat klien lalu jalankan pipeline `classify_request` → `estimate_cost` → `read_calendar` | Mengembalikan pesan + `agent_traces` + pending `change_order` |

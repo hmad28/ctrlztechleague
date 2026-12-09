@@ -11,11 +11,13 @@ Dokumen ini disusun sebagai acuan desain **UI/UX di Figma** dan **implementasi F
 ```mermaid
 flowchart TD
     LAND["/ — Landing Page & Live Preview (Tanpa Login)"] -->|1-Klik Demo Skenario| WS["/projects/[id] — Workspace 3 Kolom (Inti)"]
-    LAND -->|Masuk / Kelola Proyek| LIST["/projects — Daftar Proyek & Buat Baru"]
+    LAND -->|Masuk / Kelola Proyek| LIST["/projects — Daftar Proyek & Rate Card"]
+    LIST -->|Atur Standar Jasa| RATE["/rate-cards — Setup Rate Card per Jasa"]
     LIST -->|Klik Proyek| WS
     LIST -->|"+ Proyek Baru (extract_scope)"| ONBOARD["Modal / Halaman /projects/new"]
+    RATE -->|Dipilih saat Open Proyek| ONBOARD
     ONBOARD -->|Scope Dikonfirmasi| WS
-    WS -->|Atur Tarif, Kalender & WA| SETTINGS["Drawer / /projects/[id]/settings"]
+    WS -->|Atur Rate Card, Kalender & WA| SETTINGS["Drawer / /projects/[id]/settings"]
     WS -->|Approve & Buat Change Order| OUT["Panel Output: PDF + Link /approve/:token + wa.me"]
     OUT -->|Klien Buka Link dari WA| APPROVE["/approve/[token] — Halaman Persetujuan Klien (Tanpa Login)"]
 ```
@@ -69,21 +71,29 @@ flowchart TD
 
 ---
 
-### Halaman 2: Daftar Proyek & Onboarding Ekstraksi Scope (`/projects` & `/projects/new`)
-**Target Pengguna:** Freelancer yang mengelola lebih dari 1 klien aktif.
+### Halaman 2: Daftar Proyek, Setup Rate Card & Ekstraksi Scope (`/projects`, `/rate-cards`, `/projects/new`)
+**Target Pengguna:** Freelancer yang membuka satu atau beberapa jenis jasa dan mengelola beberapa klien aktif.
 
 #### A. `/projects` (Dashboard Ringkas)
 - **Summary Strip Atas (3 Metrik):**
   - *Proyek Aktif* (mis. `3 Proyek`)
   - *Permintaan Di Luar Scope Terdeteksi* (mis. `4 Item`)
   - *Potensi Pendapatan Diselamatkan (Revenue Protected)* (mis. `Rp1.850.000`)
-- **Daftar Kartu Proyek:** Judul proyek, nama klien, kategori, progress bar kuota revisi (mis. `2/2 Terpakai`), badge status (mis. `1 Menunggu Approval`), dan tombol **Buka Workspace**.
-- **Tombol `+ Proyek Baru`** di kanan atas.
+- **Daftar Kartu Proyek:** Judul proyek, nama klien, kategori jasa & Rate Card aktif, progress bar kuota revisi (mis. `2/2 Terpakai`), badge status (mis. `1 Menunggu Approval`), dan tombol **Buka Workspace**.
+- **Tombol `+ Proyek Baru`** & pintasan **Atur Rate Card** di kanan atas.
 
-#### B. `/projects/new` (Wizard 2 Langkah untuk Tool `extract_scope`)
+#### B. `/rate-cards` (Setup Standar Rate Card per Jasa — Punya Smart Default)
+Freelancer dapat membuat lebih dari 1 Rate Card sesuai jasa yang ia tawarkan (mis. *Video Editing*, *Web Landing Page*, *Desain Konten*), atau langsung pakai **Standar Rekomendasi** tanpa ribet:
+- **Kartu per Jasa:** Nama Jasa + Mode Hitung:
+  - **Persentase Bobot Proyek (*Default Indonesia*):** atur persentase tambahan dari nilai kontrak awal untuk tingkat **Ringan** (mis. `10%`), **Sedang** (mis. `20%`), dan **Berat** (mis. `40%`).
+  - **Nominal Tetap per Bobot (*Flat Tier*):** atur nominal rupiah tetap untuk **Ringan**, **Sedang**, **Berat**.
+  - **Lama Pengerjaan (*Harian / Per Jam*):** tarif jika pekerjaan dihitung berdasarkan durasi kerja.
+- **Tombol `+ Tambah Jasa`** & **1-Klik Reset ke Standar Industri**.
+
+#### C. `/projects/new` (Wizard 2 Langkah untuk Tool `extract_scope`)
 - **Langkah 1 — Input Kesepakatan Awal:**
-  - Input Nama Proyek, Nama Klien, Nomor WhatsApp Klien *(opsional, untuk fitur tombol `wa.me`)*.
-  - Input Tarif Dasar Freelancer (per jam, mis. `Rp150.000/jam`) & Deadline Awal.
+  - Pilih **Jasa / Rate Card** (otomatis memakai standar gaji freelancer tersebut, dengan opsi *override* khusus klien ini jika perlu).
+  - Input Nama Proyek, Nama Klien, Nomor WhatsApp Klien *(opsional, untuk tombol `wa.me`)*, **Nilai Kontrak Awal** (mis. `Rp3.000.000`), & Deadline Awal.
   - Textarea besar: **"Tempel Chat Deal Awal / Brief Proyek"** (atau upload `.txt`/`.pdf` brief sederhana) + tombol contoh teks cepat.
   - CTA: **Ekstrak Scope dengan Agen AI** (`extract_scope`).
 - **Langkah 2 — Verifikasi Manusia Sebelum Kunci Scope:**
@@ -110,12 +120,13 @@ Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
 |----------------------------------|------------------------------|---------------------------------|
 | [Ringkasan Scope - Collapsible]  | Timeline Tool Calling Agen:  | (!) MENUNGGU PERSETUJUAN KAMU   |
 | - 1 Video 60dtk, maks 2x revisi  |                              | Belum ada pesan terkirim        |
-| - Tarif: Rp150.000/jam           | [1] classify_request [Done]  |                                 |
+| - Rate Card: Video Edit (20% M)  | [1] classify_request [Done]  |                                 |
 |                                  |  -> OUT_OF_SCOPE (94%)       | Ringkasan Tambahan:             |
-| Stream Chat Klien:               |  -> Melanggar batas 2x rev   | - Estimasi: 4 jam (Rp600.000)   |
-| [Klien]: "Mas sekalian tambah   |                              | - Deadline baru: 18 Des (+2 hr) |
-|  versi vertical Reels + 2 scene" | [2] estimate_cost [Done]     |                                 |
-|  Badge: [OUT_OF_SCOPE]           |  -> 4 jam x Rp150rb = 600rb  | Pilih Nada Pesan:               |
+| Stream Chat Klien:               |  -> Melanggar batas 2x rev   | - Bobot: Sedang (20% x Rp3jt)   |
+| [Klien]: "Mas sekalian tambah   |                              | - Estimasi: ±1 hari (Rp600.000) |
+|  versi vertical Reels + 2 scene" | [2] estimate_cost [Done]     | - Deadline baru: 18 Des (+2 hr) |
+|  Badge: [OUT_OF_SCOPE]           |  -> Sedang (20%) = Rp600rb   |                                 |
+|                                  |  -> Durasi kerja: ~4 jam     | Pilih Nada Pesan:               |
 |                                  |                              | (o) Sopan & Hangat              |
 |----------------------------------| [3] read_calendar [Done]     | ( ) Profesional Netral          |
 | Simulasi Cepat:                  |  -> Sumber: Jadwal Proyek    | ( ) Tegas                       |
@@ -130,7 +141,7 @@ Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
 
 #### Detail Komponen per Kolom:
 1. **Kolom 1 — Scope Snapshot & Chat Monitor:**
-   - **Kartu Scope Ringkas (Collapsible):** Menampilkan deliverables, kuota revisi (`terpakai / maksimal`), tarif dasar, dan tombol kecil *Lihat Detail Brief*.
+   - **Kartu Scope Ringkas (Collapsible):** Menampilkan deliverables, kuota revisi (`terpakai / maksimal`), nilai kontrak + aturan **Rate Card** aktif, dan tombol kecil *Lihat Detail Brief*.
    - **Stream Chat:** Setiap pesan klien memiliki badge status hasil `classify_request` (`IN_SCOPE` / `GRAY_AREA` / `OUT_OF_SCOPE`) dan label sumber (`Web Demo` / `Tempel WA` / `WA Cloud API`).
    - **Panel Input Bawah:**
      - **3 Tombol Simulasi Cepat (Demo Chips):** Contoh pesan *In-Scope*, *Abu-abu*, dan *Out-of-Scope* agar juri tinggal klik tanpa perlu mengetik panjang.
@@ -185,7 +196,7 @@ Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
 
 ### Halaman 5: Pengaturan Proyek, Kalender & WhatsApp (`/projects/[id]/settings` atau Drawer)
 Bisa dibuat sebagai **Drawer/Modal** dari tombol pengaturan di Header Workspace agar alur tidak keluar dari konteks:
-- **Edit Scope & Tarif:** Ubah tarif per jam atau kuota revisi jika ada perubahan kesepakatan manual.
+- **Edit Scope & Rate Card Proyek:** Ubah aturan bobot (*Ringan/Sedang/Berat*), nilai kontrak, atau kuota revisi jika ada penyesuaian khusus di tengah proyek.
 - **Kalender Beban Kerja (`read_calendar`):**
   - Toggle/status koneksi **Google Calendar** (atau daftar slot jadwal sibuk sintetis untuk simulasi demo agar juri bisa melihat alasan kenapa agen menggeser deadline).
 - **Kanal WhatsApp:**
