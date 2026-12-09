@@ -53,6 +53,7 @@ Aksi ke luar (kirim ke klien) **selalu** melewati approval freelancer.
 - [ ] Semua data demo sintetis/fiktif
 
 ## Dokumen Terkait (`/docs`)
+- [docs/prd.md](prd.md) — *Product Requirements Document* lengkap dengan diagram Mermaid (alur fitur, *sequence diagram* agen–backend–frontend, *state diagram*, dan ERD sinkron dengan migrasi DB).
 - [docs/scope.md](scope.md) — Batas lingkup proyek (*In-Scope MVP*, *Stretch*, *Out-of-Scope*), *Definition of Done*, dan usulan pembagian peran tim.
 - [docs/research.md](research.md) — Data makro BPS & Ekraf terverifikasi, analisis celah kompetitor, serta panduan + tracker wawancara 8–10 freelancer.
 - [docs/architecture.md](architecture.md) — Alur *Human-in-the-Loop*, spesifikasi 7 tools agen, rancangan UI 3 kolom, skema DB, kontrak API, dan pilihan tech stack.
