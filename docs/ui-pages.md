@@ -32,17 +32,18 @@ flowchart TD
 | **Tablet (`768px–1279px`)** | **2 Kolom + Drawer** (`Chat` di kiri, `Approval Gate` di kanan, `Agent Trace` via toggle drawer/panel atas) | Menghindari kolom yang terlalu sempit dan teks terpotong. |
 | **Mobile (`< 768px`, PWA)** | **Single View + Bottom Tab Bar** (`[1] Chat` \| `[2] Agent Trace` + badge \| `[3] Approval` + badge) | Memberi pengalaman seperti *mobile app* saat dibuka di HP tanpa harus bikin aplikasi Android/iOS terpisah. |
 
-**Catatan Visual untuk Tim UI/UX:**
-- **Karakter Visual:** Profesional, bersih, dan hangat (bukan gaya ERP/bank yang kaku).
-- **Sistem Warna Status (Wajib Kontras & Konsisten):**
-  - `IN_SCOPE` → Hijau tenang (aman, masuk kuota).
-  - `GRAY_AREA` → Kuning/Amber (perlu klarifikasi freelancer).
-  - `OUT_OF_SCOPE` → Oranye/Merah lembut (terdeteksi *scope creep*, perlu keputusan biaya).
-  - `APPROVAL GATE` → Aksen khusus yang tegas agar juri langsung menangkap momen *Human-in-the-Loop*.
+**Catatan Desain untuk Tim UI/UX:**
+- **Palet Warna Bebas Sepenuhnya:** Tidak ada ketentuan warna di dokumen ini—tim UI/UX bebas menentukan *color palette*, tema (*light/dark*), dan gaya visual utama produk.
+- **Kebutuhan Fungsional Pembeda Status:** Pastikan saja pembeda antar status `IN_SCOPE`, `GRAY_AREA`, `OUT_OF_SCOPE`, serta blok `APPROVAL GATE` terlihat jelas dan kontras (melalui kombinasi warna pilihan tim UI/UX, ikon, dan label *badge*).
 
 ---
 
 ## 3. Konsep Detail Per Halaman
+
+**Ringkasan Jumlah Desain yang Dibutuhkan dari Tim UI/UX:**
+- **5 Halaman Utama** *(sudah sinkron dengan route di `frontend/src/routes`)*: `/` (Landing + Demo 1-Klik), `/projects` (Daftar Proyek), `/projects/new` (Wizard Ekstraksi Scope), `/projects/[id]` (Workspace 3 Kolom + versi Mobile 3 Tab), dan `/approve/[token]` (Halaman Persetujuan Klien).
+- **1 Halaman / Drawer Setup Rate Card (`/rate-cards`)** + **1 Drawer Settings Proyek** (bisa didesain sebagai modal/drawer agar ringan).
+- **Catatan untuk Halaman `/projects/[id]`:** Disarankan membuat versi **Desktop** (3 kolom) dan **Mobile** (3 tab bawah), plus 1 tampilan **state sesudah Approve** (output PDF + link + `wa.me`).
 
 ---
 
@@ -166,7 +167,7 @@ Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
      - Nomor dokumen *Change Order* (mis. `CO-2026-001`) + badge status respons klien (`Menunggu Klien` / `Disetujui Klien` / `Perlu Diskusi`).
      - Tombol **Unduh / Preview PDF Change Order**.
      - Kotak **Link Persetujuan Klien (`/approve/:token`)** dengan tombol *Copy Link* + *Buka Halaman Klien*.
-     - Tombol utama hijau: **Kirim via WhatsApp (`wa.me`)** yang langsung membuka chat WA klien dengan draf pesan + link sudah terisi otomatis *(plus indikator kirim Cloud API jika adapter aktif)*.
+     - Tombol aksi **Kirim via WhatsApp (`wa.me`)** yang langsung membuka chat WA klien dengan draf pesan + link sudah terisi otomatis *(plus indikator kirim Cloud API jika adapter aktif)*.
      - **Daftar Pengingat Terjadwal (`schedule_reminder`):** Baris jadwal `H+1`, `H+3`, `H+7` beserta pratinjau draf pesan pengingat dan toggle *Batalkan / Tandai Lunas*.
 
 ---
@@ -211,5 +212,5 @@ Mohon dicek & disepakati sebelum mulai membuat *high-fidelity mockup* di Figma:
 1. **Navigasi Mobile Workspace:** Apakah pola **Bottom Tab Bar 3 Tab** (`Chat` | `Agent Trace` | `Approval Gate`) di layar HP sudah paling nyaman dan tidak membuat pengguna bingung?
 2. **Penonjolan Visual Approval Gate:** Bagaimana desain kartu *Approval Gate* agar terasa jelas bedanya antara **"AI baru mengusulkan"** vs **"Sudah resmi disetujui & siap dikirim ke klien"**?
 3. **Komponen Nada Pesan:** Apakah 3 pilihan nada (*Sopan & Hangat*, *Profesional Netral*, *Tegas*) dibuat bentuk *segmented control / pills* di atas textarea draf pesan?
-4. **Identitas Visual & Poster:** Pemilihan palet warna utama, font yang terbaca rapi di nominal rupiah (`tabular-nums`), dan desain halaman `/` supaya tampil meyakinkan saat QR Poster `1080×1350` di-scan juri.
+4. **Identitas Visual, Palet Warna & Poster:** Penentuan penuh palet warna produk (brand, surface, status badge) oleh tim UI/UX, tipografi yang terbaca rapi di nominal rupiah (`tabular-nums`), dan desain halaman `/` supaya tampil meyakinkan saat QR Poster `1080×1350` di-scan juri.
 5. **Microcopy Indonesia:** Memastikan seluruh label tombol, status *badge*, dan pesan contoh terasa natural untuk freelancer Indonesia (bukan terjemahan kaku bahasa Inggris).
