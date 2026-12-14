@@ -1,4 +1,4 @@
-# Arsitektur Sistem & Kontrak Agen — Revisi-Kasir
+# Arsitektur Sistem & Kontrak Agen — Takar.in
 
 Dokumen ini menjadi acuan teknis bersama (*shared contract*) antara tim **Frontend**, **Backend/AI Agent**, dan **UI/UX** agar modul dapat dikerjakan paralel tanpa bentrok.
 
@@ -151,5 +151,5 @@ Berdasarkan kesepakatan tim **ctrlz** untuk mengutamakan performa ringan, kecepa
 | **Hosting** | **Vercel / Cloudflare Pages** (Frontend) + **Railway / Render / Fly.io** (Backend Go) | HTTPS aktif untuk QR Poster & webhook. |
 
 ### Keputusan yang Masih Perlu Dikunci Berikutnya:
-- [ ] **Nama produk final:** tetap **Revisi-Kasir** atau ubah ke nama komersial lain?
+- [x] **Nama produk final:** **Takar.in**
 - [ ] **Auth demo:** 1-klik Demo Account (wajib untuk juri & QR Poster tanpa login) + opsi login Google/email standar.

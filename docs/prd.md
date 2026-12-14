@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD) — Revisi-Kasir
+# Product Requirements Document (PRD) — Takar.in
 
 - **Tim:** `ctrlz` (Rey, Evelyn, Hammad, Raffi)
 - **Kompetisi:** Tech League 2026 (GDGoC IPB) — Cabang *Software Development*
@@ -10,7 +10,7 @@
 
 ## 1. Ringkasan Eksekutif & Tujuan Produk
 
-**Revisi-Kasir** *(nama kerja)* adalah asisten agen AI berbasis web responsif (+ PWA) bagi **freelancer digital perorangan** di Indonesia yang bertransaksi lewat chat (WhatsApp/DM) tanpa kontrak formal.
+**Takar.in** adalah asisten agen AI berbasis web responsif (+ PWA) bagi **freelancer digital perorangan** di Indonesia yang bertransaksi lewat chat (WhatsApp/DM) tanpa kontrak formal.
 
 Agen AI membaca brief awal proyek, memantau permintaan revisi klien, mendeteksi permintaan di luar kesepakatan (*scope creep*), menghitung estimasi biaya dan pergeseran deadline berdasarkan beban kalender, lalu menyusun draf *change order* PDF dan pesan sopan. **Seluruh aksi ke luar wajib melewati *Human Approval Gate* terlebih dahulu.**
 

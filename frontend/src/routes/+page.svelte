@@ -6,7 +6,7 @@
 </script>
 
 <main class="mx-auto max-w-2xl p-8">
-	<h1 class="text-3xl font-bold">Revisi-Kasir</h1>
+	<h1 class="text-3xl font-bold">Takar.in</h1>
 	<p class="mt-2 text-gray-600">Landing page &amp; 1-klik demo (lihat docs/ui-pages.md, Halaman 1).</p>
 
 	<p class="mt-6 text-sm">

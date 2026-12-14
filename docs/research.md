@@ -1,4 +1,4 @@
-# Riset Masalah, Data Pendukung & Panduan Validasi — Revisi-Kasir
+# Riset Masalah, Data Pendukung & Panduan Validasi — Takar.in
 
 Dokumen ini menjadi bank data resmi untuk **Bab Latar Belakang** dan **Analisis Solusi** pada proposal Tech League 2026 (GDGoC IPB). Seluruh data sekunder di sini menggunakan angka terverifikasi dan dipisahkan secara jujur antara **konteks makro**, **data sektor kreatif/pekerja digital**, dan **riset primer tim** (`TODO` wawancara).
 
@@ -33,7 +33,7 @@ Berdasarkan dinamika industri kreatif dan hukum kontrak lepas di Indonesia (Srib
 
 ## 3. Analisis Kompetitor & Celah Solusi (*Competitive Gap*)
 
-| Kategori / Produk | Kekuatan | Celah / Keterbatasan untuk Freelancer Chat Indonesia | Posisi **Revisi-Kasir** |
+| Kategori / Produk | Kekuatan | Celah / Keterbatasan untuk Freelancer Chat Indonesia | Posisi **Takar.in** |
 |---|---|---|---|
 | **Marketplace Lokal** (*Sribu, Fastwork*) | Ada rekening bersama (*escrow*), aturan revisi baku, dan tim penengah sengketa. | Hanya melindungi transaksi **di dalam platform** dan ada biaya komisi. Begitu klien pindah/order langsung lewat WhatsApp pribadi, perlindungan hilang. | Bekerja di transaksi langsung **lewat chat**, tanpa memaksa klien pindah ke marketplace berbayar/komisi. |
 | **Global Freelance Suite** (*Bonsai, HoneyBook*) | Manajemen SOW, kontrak, time tracking, dan *change order* terstruktur. | Berbasis email/portal AS & payment Stripe, tidak memantau chat kasual Bahasa Indonesia/WhatsApp, kurang cocok dengan alur negosiasi cepat di chat lokal. | Dirancang **chat-first** berbahasa Indonesia dengan ekstraksi scope otomatis & draf negosiasi yang tetap hangat/sopan. |

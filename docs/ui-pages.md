@@ -1,4 +1,4 @@
-# Konsep Halaman Website & Wireframe Spec — Revisi-Kasir
+# Konsep Halaman Website & Wireframe Spec — Takar.in
 
 Dokumen ini disusun sebagai acuan desain **UI/UX di Figma** dan **implementasi Frontend Web App Responsif (+ PWA)** oleh tim **ctrlz**. Seluruh struktur halaman dirancang agar memenuhi dua kebutuhan sekaligus:
 1. **Nyaman untuk Freelancer di Desktop & HP:** Workspace 3 kolom di layar lebar dan navigasi tab bawah (*app-like*) di layar HP.
@@ -52,7 +52,7 @@ flowchart TD
 **Tujuan:** Dalam 5 detik pengunjung paham masalah *sungkan menagih* dan bisa langsung masuk ke demo interaktif tanpa daftar akun.
 
 **Susunan Section (Dari Atas ke Bawah):**
-1. **Top Navbar Minimalis:** Logo **Revisi-Kasir** (tim ctrlz), tautan ringkas (*Alur Kerja*, *7 Tools Agen*), CTA kanan: **Masuk Demo** & **Coba Workspace Gratis**.
+1. **Top Navbar Minimalis:** Logo **Takar.in** (tim ctrlz), tautan ringkas (*Alur Kerja*, *7 Tools Agen*), CTA kanan: **Masuk Demo** & **Coba Workspace Gratis**.
 2. **Hero Section:**
    - **Headline:** Fokus pada menghentikan revisi gratis di chat klien tanpa merusak relasi.
    - **Subheadline:** Penjelasan singkat alur: agen baca brief → pantau chat → hitung biaya & jadwal → tunggu klik **Setuju** dari kamu sebelum apa pun dikirim.

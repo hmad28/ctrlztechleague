@@ -38,7 +38,7 @@ Pertanyaan wawancara inti:
 Aksi ke luar (kirim ke klien) **selalu** melewati approval freelancer.
 
 ## Keputusan Terbuka
-- [ ] Nama produk final
+- [x] Nama produk final: **Takar.in**
 - [x] Tech stack: **SvelteKit (TS) + Tailwind CSS** (Frontend), **Go Fiber** (Backend & AI Agent), **Google Gemini API** (LLM & Tool Calling), **PostgreSQL** (Database), **`maroto` v2** (PDF) — lihat [docs/architecture.md](architecture.md).
 - [ ] Integrasi WhatsApp: inti atau bonus? Jalur resmi hanya WhatsApp Cloud API (webhook, aturan template/24 jam). Library tidak resmi berisiko kena ban dan melanggar ToS. Usulan: demo inti lewat input tempel/web chat, WA sebagai tambahan.
 - [ ] Pembagian peran tim

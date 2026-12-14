@@ -1,4 +1,4 @@
-# Revisi-Kasir (nama kerja)
+# Takar.in
 
 > Agen AI yang memantau permintaan klien freelancer, mendeteksi revisi di luar *scope*, lalu menyiapkan *change order* dan tagihan, yang baru terkirim setelah freelancer menyetujuinya.
 

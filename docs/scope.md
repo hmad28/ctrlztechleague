@@ -1,4 +1,4 @@
-# Penentuan Scope Proyek — Revisi-Kasir
+# Penentuan Scope Proyek — Takar.in
 
 Dokumen ini mengunci batas lingkup proyek (*project scope*) tim **ctrlz** untuk **Tech League 2026 (GDGoC IPB — Software Development)** dengan tema *Agentic Era: Human-AI Collaboration in the Digital Economy*, agar produk selesai tepat waktu sebelum deadline **6 Januari 2027**, mudah didemokan, dan kuat di aspek *agentic tool-calling* + *human-in-the-loop*.
 
@@ -74,7 +74,7 @@ Untuk menjaga fokus dan menghindari bug saat demo:
 
 ## 3. Scope & Klasifikasi Tools AI yang Diunggulkan
 
-Bagian ini mengunci **tools agen mana saja yang menjadi inovasi unggulan produk** (dan membuktikan Revisi-Kasir adalah *Agentic AI* yang terukur, bukan sekadar *chatbot wrapper* biasa) beserta batasan teknis MVP-nya agar bisa dikerjakan sampai 6 Januari 2027.
+Bagian ini mengunci **tools agen mana saja yang menjadi inovasi unggulan produk** (dan membuktikan **Takar.in** adalah *Agentic AI* yang terukur, bukan sekadar *chatbot wrapper* biasa) beserta batasan teknis MVP-nya agar bisa dikerjakan sampai 6 Januari 2027.
 
 ### A. 7 Tools Inti Unggulan (Wajib di MVP & Tampil di *Agent Trace*)
 
