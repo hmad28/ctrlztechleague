@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -23,7 +24,7 @@ type Service struct {
 
 func NewService(ctx context.Context, apiKey, model string) *Service {
 	if model == "" {
-		model = "gemini-2.5-flash"
+		model = "gemini-3.5-flash-lite"
 	}
 	var client *genai.Client
 	if strings.TrimSpace(apiKey) != "" {
@@ -50,9 +51,11 @@ type ExtractScopeResult struct {
 
 func (s *Service) ExtractScope(ctx context.Context, rawBrief string, hourlyRate, contractValue int64) (ExtractScopeResult, error) {
 	if s.client != nil {
-		if res, err := s.extractScopeWithGemini(ctx, rawBrief, hourlyRate, contractValue); err == nil {
+		res, err := s.extractScopeWithGemini(ctx, rawBrief, hourlyRate, contractValue)
+		if err == nil {
 			return ExtractScopeResult{Scope: res, Source: "gemini"}, nil
 		}
+		log.Printf("gemini extract_scope fallback: %v", err)
 	}
 	return ExtractScopeResult{
 		Scope:  extractScopeFallback(rawBrief, hourlyRate, contractValue),
@@ -191,10 +194,12 @@ type ClassificationResult struct {
 
 func (s *Service) ClassifyRequest(ctx context.Context, proj models.Project, history []models.ClientMessage, newMessage string) (ClassificationResult, error) {
 	if s.client != nil {
-		if res, err := s.classifyWithGemini(ctx, proj, history, newMessage); err == nil {
+		res, err := s.classifyWithGemini(ctx, proj, history, newMessage)
+		if err == nil {
 			res.Source = "gemini"
 			return res, nil
 		}
+		log.Printf("gemini classify_request fallback: %v", err)
 	}
 	res := classifyFallback(proj, newMessage)
 	res.Source = "heuristic_fallback"
@@ -324,9 +329,12 @@ type EstimateWorkResult struct {
 func (s *Service) EstimateWork(ctx context.Context, proj models.Project, newMessage string) (EstimateWorkResult, error) {
 	var res EstimateWorkResult
 	if s.client != nil {
-		if aiRes, err := s.estimateWithGemini(ctx, proj, newMessage); err == nil {
+		aiRes, err := s.estimateWithGemini(ctx, proj, newMessage)
+		if err == nil {
 			res = aiRes
 			res.Source = "gemini"
+		} else {
+			log.Printf("gemini estimate_cost fallback: %v", err)
 		}
 	}
 	if res.Summary == "" {
