@@ -1,0 +1,4 @@
+takarin-api.reycannavaro.dev {
+	encode gzip
+	reverse_proxy backend:8080
+}
