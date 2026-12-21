@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Takar.in — Database Schema</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #e5e7eb; --muted: #9ca3af; --accent: #2dd4bf; --pk: #fbbf24; --fk: #60a5fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 28px; }
+    header { max-width: 1200px; margin: 0 auto 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .nav a { color: var(--accent); text-decoration: none; margin-left: 14px; font-size: 0.9rem; }
+    .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .card-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(45, 212, 191, 0.06); }
+    .tbl { font-weight: 700; color: var(--accent); font-family: ui-monospace, monospace; }
+    .badge { font-size: 0.75rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    td { padding: 7px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .col { font-family: ui-monospace, monospace; }
+    .type { color: var(--muted); text-align: right; font-family: ui-monospace, monospace; font-size: 0.78rem; }
+    .pk { color: var(--pk); font-weight: 700; margin-right: 6px; font-size: 0.72rem; }
+    .fk { color: var(--fk); font-weight: 700; margin-right: 6px; font-size: 0.72rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Takar.in — PostgreSQL Schema (Migrations 001–003)</h1>
+      <div class="sub">8 tabel inti untuk Rate Card, Workspace 3-Kolom, 7 Tools Agent Trace, Approval Gate &amp; Notifikasi</div>
+    </div>
+    <nav class="nav">
+      <a href="/">Root Index</a>
+      <a href="/docs">Interactive API Docs</a>
+      <a href="/docs/endpoints">Endpoints JSON</a>
+    </nav>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-head"><span class="tbl">studio_profiles</span><span class="badge">Master Profil &amp; Kalender</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col">slug</td><td class="type">TEXT UNIQUE</td></tr>
+        <tr><td class="col">studio_name, owner_name, email</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">whatsapp, timezone, payment_terms</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">calendar_connected</td><td class="type">BOOLEAN</td></tr>
+        <tr><td class="col">busy_slots_json</td><td class="type">JSONB</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">rate_cards</span><span class="badge">Standar Biaya per Jasa</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col">service_name</td><td class="type">TEXT UNIQUE</td></tr>
+        <tr><td class="col">pricing_mode</td><td class="type">complexity_percent | flat | effort_rate</td></tr>
+        <tr><td class="col">rules_json</td><td class="type">JSONB</td></tr>
+        <tr><td class="col">is_default</td><td class="type">BOOLEAN</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">projects</span><span class="badge">Proyek &amp; Scope Terkunci</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col">slug, is_demo</td><td class="type">TEXT UNIQUE, BOOLEAN</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>rate_card_id</td><td class="type">BIGINT -> rate_cards.id</td></tr>
+        <tr><td class="col">title, client_name, client_whatsapp, category</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">raw_brief, deliverables_json, excluded_items_json</td><td class="type">TEXT, JSONB</td></tr>
+        <tr><td class="col">revision_quota, revisions_used</td><td class="type">INT</td></tr>
+        <tr><td class="col">pricing_mode, rate_rules_json, hourly_rate</td><td class="type">TEXT, JSONB, BIGINT</td></tr>
+        <tr><td class="col">initial_deadline, contract_value, status</td><td class="type">DATE, BIGINT, TEXT</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">client_messages</span><span class="badge">Chat Monitor &amp; Klasifikasi</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>project_id</td><td class="type">BIGINT -> projects.id</td></tr>
+        <tr><td class="col">sender, channel</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">content, reasoning</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">classification</td><td class="type">IN_SCOPE | GRAY_AREA | OUT_OF_SCOPE</td></tr>
+        <tr><td class="col">external_msg_id</td><td class="type">TEXT UNIQUE</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">change_orders</span><span class="badge">Approval Gate &amp; Token Publik</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>project_id, source_message_id</td><td class="type">BIGINT</td></tr>
+        <tr><td class="col">document_number, approval_token</td><td class="type">TEXT UNIQUE</td></tr>
+        <tr><td class="col">summary, complexity_tier</td><td class="type">TEXT (minor|moderate|major)</td></tr>
+        <tr><td class="col">estimated_hours, additional_fee</td><td class="type">NUMERIC, BIGINT</td></tr>
+        <tr><td class="col">proposed_deadline, tone, drafted_message</td><td class="type">DATE, TEXT</td></tr>
+        <tr><td class="col">gate_decision</td><td class="type">pending | approved_to_bill | waived_goodwill | clarify</td></tr>
+        <tr><td class="col">client_status, client_note, client_responded_at</td><td class="type">waiting | accepted | declined</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">agent_traces</span><span class="badge">Log Transparansi Tool Call</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>project_id, message_id</td><td class="type">BIGINT</td></tr>
+        <tr><td class="col">step_order, tool_name</td><td class="type">INT, TEXT</td></tr>
+        <tr><td class="col">input_json, output_json</td><td class="type">JSONB</td></tr>
+        <tr><td class="col">status, duration_ms</td><td class="type">TEXT, INT</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">reminders</span><span class="badge">Pengingat Bertahap H+1/H+3/H+7</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>change_order_id</td><td class="type">BIGINT -> change_orders.id</td></tr>
+        <tr><td class="col">scheduled_for</td><td class="type">TIMESTAMPTZ</td></tr>
+        <tr><td class="col">draft_message</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">status</td><td class="type">scheduled | sent_approved | cancelled</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">notifications</span><span class="badge">Drawer Notifikasi Header</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>project_id, change_order_id</td><td class="type">BIGINT</td></tr>
+        <tr><td class="col">kind</td><td class="type">client_response | reminder_due | scope_creep</td></tr>
+        <tr><td class="col">title, body, is_read</td><td class="type">TEXT, BOOLEAN</td></tr>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
