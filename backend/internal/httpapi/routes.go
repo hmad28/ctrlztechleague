@@ -74,6 +74,13 @@ func NewWithOptions(opts Options) *fiber.App {
 		return c.JSON(fiber.Map{"status": "ok", "db": dbStatus(opts.Pool)})
 	})
 
+	// Root API index & Dokumentasi interaktif (mirip portal developer API)
+	app.Get("/", srv.rootIndex)
+	app.Get("/docs", srv.docsPage)
+	app.Get("/docs/openapi.json", srv.openAPISpec)
+	app.Get("/docs/endpoints", srv.endpointsIndex)
+	app.Get("/docs/schema", srv.schemaPage)
+
 	// Auth demo & Studio Profile + Rate Cards + Notifikasi
 	api.Post("/auth/demo-login", srv.requireDB, srv.demoLogin)
 	api.Get("/profile", srv.requireDB, srv.getProfile)

@@ -1,0 +1,295 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Takar.in API",
+    "version": "1.0.0",
+    "description": "Backend Go Fiber v3 untuk Takar.in (tim ctrlz — Tech League 2026). Mengelola Rate Card, ekstraksi scope proyek, pipeline 7 tools agen Gemini AI, Human-in-the-Loop Approval Gate, PDF Change Order on-demand, dan halaman persetujuan publik klien.\n\n> *\"jika kamu adalah seorang developer yg baru membaca ini, maka janganlah tertanam satu sesalpun dihatimu, ini adalah kode yang developer sebelumnya sendiri tidak tahu bagaimana dia bisa berjalan dan bagaimana dia bisa tiba tiba error\"*"
+  },
+  "servers": [
+    { "url": "/", "description": "Current Server" }
+  ],
+  "tags": [
+    { "name": "System", "description": "Health check & metadata" },
+    { "name": "Profile & Rate Cards", "description": "Master data freelancer, kalender beban kerja, dan rate card per jasa" },
+    { "name": "Projects & AI Pipeline", "description": "Ekstraksi scope, workspace 3-kolom, dan chat monitor" },
+    { "name": "Approval Gate & PDF", "description": "Keputusan manusia, PDF Change Order on-demand, dan reminder" },
+    { "name": "Public Client Approval", "description": "Halaman persetujuan klien tanpa login (/approve/:token)" },
+    { "name": "Notifications", "description": "Drawer notifikasi freelancer" },
+    { "name": "WhatsApp Webhook", "description": "Meta WhatsApp Cloud API adapter (Stretch)" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Cek status server dan koneksi PostgreSQL",
+        "responses": { "200": { "description": "Server sehat" } }
+      }
+    },
+    "/api/auth/demo-login": {
+      "post": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Masuk cepat sebagai akun demo freelancer (1-klik)",
+        "responses": { "200": { "description": "Sesi demo aktif beserta profil studio" } }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Ambil profil studio & slot kalender sibuk",
+        "responses": { "200": { "description": "Profil studio default" } }
+      },
+      "put": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Perbarui profil studio, syarat bayar & kalender beban kerja",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "studio_name": "Studio Takar Demo",
+                "owner_name": "Raka Pratama",
+                "email": "demo@takarin.app",
+                "whatsapp": "6281200000001",
+                "timezone": "WIB",
+                "payment_terms": "Pelunasan H+3 setelah Change Order disetujui.",
+                "calendar_connected": false,
+                "busy_slots": [{ "date": "2026-12-23", "label": "Syuting Klien A", "hours_busy": 8 }]
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Profil diperbarui" } }
+      }
+    },
+    "/api/rate-cards": {
+      "get": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Daftar seluruh Rate Card per jasa",
+        "responses": { "200": { "description": "Daftar rate_cards" } }
+      },
+      "post": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Tambah Rate Card jasa baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "service_name": "Motion Graphics",
+                "pricing_mode": "complexity_percent",
+                "rules": { "minor_pct": 10, "moderate_pct": 25, "major_pct": 45, "hourly_rate": 175000 },
+                "is_default": false
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Rate card dibuat" } }
+      }
+    },
+    "/api/rate-cards/{id}": {
+      "put": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Perbarui aturan Rate Card",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Rate card diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Hapus Rate Card",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Terhapus" } }
+      }
+    },
+    "/api/rate-cards/reset": {
+      "post": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Reset Rate Card ke 3 standar industri default",
+        "responses": { "200": { "description": "Rate card direset" } }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Daftar proyek beserta metrik dashboard (Revenue Protected)",
+        "responses": { "200": { "description": "Daftar proyek dan metrik" } }
+      },
+      "post": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Simpan proyek baru setelah scope diverifikasi freelancer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "rate_card_id": 1,
+                "title": "Video Promo Produk Skincare",
+                "client_name": "Glow Lokal (Fiktif)",
+                "client_whatsapp": "6281200000099",
+                "raw_brief": "Deal Rp2.500.000 untuk 1 video 45 detik, maksimal 2x revisi minor.",
+                "deliverables": ["1 Video 45 detik 16:9", "Subtitle Indonesia"],
+                "excluded_items": ["Syuting ulang", "Format vertikal"],
+                "revision_quota": 2,
+                "contract_value": 2500000
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Proyek disimpan" } }
+      }
+    },
+    "/api/projects/extract-scope": {
+      "post": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Tool extract_scope: ekstrak deliverables, kuota revisi & exclusions dari brief mentah",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "raw_brief": "Deal Rp3.000.000 untuk 1 video company profile 60 detik, maksimal 2x revisi minor. Tidak termasuk tambah scene dan versi Reels.",
+                "hourly_rate": 150000,
+                "save": false
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Hasil ekstraksi terstruktur" } }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Detail workspace 3-kolom (menerima ID numerik atau slug seperti demo-video-editor)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "example": "demo-video-editor" }],
+        "responses": { "200": { "description": "Project, messages, agent_traces, change_orders, reminders" } }
+      },
+      "patch": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Override pengaturan tarif, kuota revisi, atau nomor WA proyek",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Pengaturan proyek diperbarui" } }
+      }
+    },
+    "/api/projects/{id}/reset-demo": {
+      "post": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Reset proyek demo ke kondisi awal untuk mengulang demo",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "example": "demo-video-editor" }],
+        "responses": { "200": { "description": "Proyek demo direset" } }
+      }
+    },
+    "/api/projects/{id}/messages": {
+      "post": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Kirim chat klien & jalankan pipeline classify_request -> estimate_cost -> read_calendar -> Approval Gate",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "example": "demo-video-editor" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "content": "Mas sekalian tambah versi vertical Reels + 2 scene baru ya",
+                "channel": "web_demo"
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Pesan terklasifikasi, agent_traces, dan pending change_order" } }
+      }
+    },
+    "/api/change-orders/{id}/decision": {
+      "post": {
+        "tags": ["Approval Gate & PDF"],
+        "summary": "Approval Gate (Human-in-the-Loop): approved_to_bill | waived_goodwill | clarify",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "decision": "approved_to_bill",
+                "tone": "warm"
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Keputusan tersimpan; jika approved_to_bill maka link, PDF & reminders aktif" } }
+      }
+    },
+    "/api/change-orders/{id}/pdf": {
+      "get": {
+        "tags": ["Approval Gate & PDF"],
+        "summary": "Render & unduh PDF Change Order on-demand (Maroto v2)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "token", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "File application/pdf" } }
+      }
+    },
+    "/api/reminders/{id}": {
+      "patch": {
+        "tags": ["Approval Gate & PDF"],
+        "summary": "Ubah status pengingat (scheduled | sent_approved | cancelled)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "example": { "status": "sent_approved" } } }
+        },
+        "responses": { "200": { "description": "Status reminder diperbarui" } }
+      }
+    },
+    "/api/public/approve/{token}": {
+      "get": {
+        "tags": ["Public Client Approval"],
+        "summary": "Ambil ringkasan Change Order untuk halaman persetujuan klien tanpa login",
+        "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "PublicApprovalView" } }
+      },
+      "post": {
+        "tags": ["Public Client Approval"],
+        "summary": "Klien mencatat keputusan accepted atau declined",
+        "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": { "status": "accepted", "note": "Oke lanjut dikerjakan ya." }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Persetujuan tercatat dengan timestamp" } }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "Daftar notifikasi & jumlah belum dibaca",
+        "parameters": [{ "name": "unread", "in": "query", "schema": { "type": "boolean" } }],
+        "responses": { "200": { "description": "Daftar notifikasi" } }
+      }
+    },
+    "/api/notifications/read": {
+      "post": {
+        "tags": ["Notifications"],
+        "summary": "Tandai satu atau semua notifikasi sudah dibaca",
+        "requestBody": {
+          "content": { "application/json": { "example": {} } }
+        },
+        "responses": { "200": { "description": "Berhasil" } }
+      }
+    },
+    "/api/webhooks/whatsapp": {
+      "get": {
+        "tags": ["WhatsApp Webhook"],
+        "summary": "Verifikasi webhook Meta WhatsApp Business Cloud API",
+        "responses": { "200": { "description": "Challenge token" } }
+      },
+      "post": {
+        "tags": ["WhatsApp Webhook"],
+        "summary": "Terima pesan masuk WhatsApp Cloud API tanpa auto-reply",
+        "responses": { "200": { "description": "Pesan diproses ke pipeline agen" } }
+      }
+    }
+  }
+}

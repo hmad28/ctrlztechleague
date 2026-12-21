@@ -23,7 +23,7 @@ func Load() Config {
 		FrontendOrigins:     splitCSV(getenv("FRONTEND_ORIGIN", "http://localhost:5173")),
 		AppBaseURL:          strings.TrimRight(getenv("APP_BASE_URL", "http://localhost:5173"), "/"),
 		GeminiAPIKey:        os.Getenv("GEMINI_API_KEY"),
-		GeminiModel:         getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+		GeminiModel:         getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 		WhatsAppVerifyToken: os.Getenv("WHATSAPP_VERIFY_TOKEN"),
 		WhatsAppAppSecret:   os.Getenv("WHATSAPP_APP_SECRET"),
 	}

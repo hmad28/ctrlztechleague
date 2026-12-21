@@ -99,3 +99,41 @@ func TestWhatsAppWebhookVerifyAndSignature(t *testing.T) {
 		t.Fatalf("expected invalid HMAC signature to fail")
 	}
 }
+
+func TestRootIndexAndDocsRoutes(t *testing.T) {
+	app := NewWithOptions(Options{
+		AllowOrigins: []string{"*"},
+		AppBaseURL:   "https://takarin.reycannavaro.dev",
+	})
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("X-Forwarded-Proto", "https")
+	req.Header.Set("X-Forwarded-Host", "takarin-api.reycannavaro.dev")
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != 200 {
+		t.Fatalf("GET / status = %d", resp.StatusCode)
+	}
+	var idx map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&idx); err != nil {
+		t.Fatal(err)
+	}
+	if idx["Application"] != "TAKARIN_BACKEND_API" {
+		t.Fatalf("unexpected Application = %v", idx["Application"])
+	}
+	if idx["Documentation"] != "https://takarin-api.reycannavaro.dev/docs" {
+		t.Fatalf("unexpected Documentation URL = %v", idx["Documentation"])
+	}
+
+	for _, path := range []string{"/docs", "/docs/openapi.json", "/docs/endpoints", "/docs/schema"} {
+		r, err := app.Test(httptest.NewRequest("GET", path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.StatusCode != 200 {
+			t.Fatalf("GET %s status = %d", path, r.StatusCode)
+		}
+	}
+}
