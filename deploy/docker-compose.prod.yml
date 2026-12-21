@@ -24,6 +24,7 @@ services:
       PORT: 8080
       DATABASE_URL: postgres://${POSTGRES_USER:-ctrlz}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-takarindb}?sslmode=disable
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-https://takarin.reycannavaro.dev,http://localhost:5173}
+      APP_BASE_URL: ${APP_BASE_URL:-https://takarin.reycannavaro.dev}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
 

@@ -2,25 +2,141 @@ package httpapi
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/logger"
 	"github.com/gofiber/fiber/v3/middleware/recover"
+	"github.com/hmad28/ctrlztechleague/backend/internal/agent"
+	"github.com/hmad28/ctrlztechleague/backend/internal/models"
+	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// New merakit app Fiber. pool boleh nil (mode tanpa DB).
+type Options struct {
+	Pool                *pgxpool.Pool
+	AllowOrigins        []string
+	AppBaseURL          string
+	Agent               *agent.Service
+	WhatsAppVerifyToken string
+	WhatsAppAppSecret   string
+}
+
+type Server struct {
+	pool                *pgxpool.Pool
+	store               *store.Store
+	agent               *agent.Service
+	appBaseURL          string
+	whatsappVerifyToken string
+	whatsappAppSecret   string
+}
+
+// New merakit app Fiber dengan opsi default (kompatibel dengan test awal).
 func New(pool *pgxpool.Pool, allowOrigins []string) *fiber.App {
+	return NewWithOptions(Options{
+		Pool:         pool,
+		AllowOrigins: allowOrigins,
+		AppBaseURL:   "http://localhost:5173",
+	})
+}
+
+func NewWithOptions(opts Options) *fiber.App {
 	app := fiber.New()
-	app.Use(recover.New(), logger.New(), cors.New(cors.Config{AllowOrigins: allowOrigins}))
+	app.Use(recover.New(), logger.New(), cors.New(cors.Config{AllowOrigins: opts.AllowOrigins}))
+
+	ag := opts.Agent
+	if ag == nil {
+		ag = agent.NewService(context.Background(), "", "")
+	}
+	baseURL := strings.TrimRight(opts.AppBaseURL, "/")
+	if baseURL == "" {
+		baseURL = "http://localhost:5173"
+	}
+
+	var st *store.Store
+	if opts.Pool != nil {
+		st = store.New(opts.Pool)
+	}
+
+	srv := &Server{
+		pool:                opts.Pool,
+		store:               st,
+		agent:               ag,
+		appBaseURL:          baseURL,
+		whatsappVerifyToken: opts.WhatsAppVerifyToken,
+		whatsappAppSecret:   opts.WhatsAppAppSecret,
+	}
 
 	api := app.Group("/api")
 	api.Get("/health", func(c fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok", "db": dbStatus(pool)})
+		return c.JSON(fiber.Map{"status": "ok", "db": dbStatus(opts.Pool)})
 	})
+
+	// Auth demo & Studio Profile + Rate Cards + Notifikasi
+	api.Post("/auth/demo-login", srv.requireDB, srv.demoLogin)
+	api.Get("/profile", srv.requireDB, srv.getProfile)
+	api.Put("/profile", srv.requireDB, srv.updateProfile)
+
+	api.Get("/rate-cards", srv.requireDB, srv.listRateCards)
+	api.Post("/rate-cards", srv.requireDB, srv.createRateCard)
+	api.Put("/rate-cards/:id", srv.requireDB, srv.updateRateCard)
+	api.Delete("/rate-cards/:id", srv.requireDB, srv.deleteRateCard)
+	api.Post("/rate-cards/reset", srv.requireDB, srv.resetRateCards)
+
+	api.Get("/notifications", srv.requireDB, srv.listNotifications)
+	api.Post("/notifications/read", srv.requireDB, srv.markNotificationsRead)
+
+	// Projects & Ekstraksi Scope & Chat Monitor
+	api.Get("/projects", srv.requireDB, srv.listProjects)
+	api.Post("/projects/extract-scope", srv.extractScope)
+	api.Post("/projects", srv.requireDB, srv.createProject)
+	api.Get("/projects/:id", srv.requireDB, srv.getProjectWorkspace)
+	api.Patch("/projects/:id", srv.requireDB, srv.updateProjectSettings)
+	api.Post("/projects/:id/reset-demo", srv.requireDB, srv.resetDemoProject)
+	api.Post("/projects/:id/messages", srv.requireDB, srv.postProjectMessage)
+
+	// Approval Gate, Change Order PDF & Reminders
+	api.Post("/change-orders/:id/decision", srv.requireDB, srv.decideChangeOrder)
+	api.Get("/change-orders/:id/pdf", srv.requireDB, srv.downloadChangeOrderPDF)
+	api.Patch("/reminders/:id", srv.requireDB, srv.updateReminderStatus)
+
+	// Public Client Approval (Tanpa Login)
+	api.Get("/public/approve/:token", srv.requireDB, srv.getPublicApproval)
+	api.Post("/public/approve/:token", srv.requireDB, srv.submitPublicApproval)
+
+	// Meta WhatsApp Cloud API Webhook (Stretch)
+	api.Get("/webhooks/whatsapp", srv.verifyWhatsAppWebhook)
+	api.Post("/webhooks/whatsapp", srv.requireDB, srv.receiveWhatsAppWebhook)
+
 	return app
+}
+
+func (s *Server) requireDB(c fiber.Ctx) error {
+	if s.store == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error": "database belum terhubung (DATABASE_URL kosong)",
+		})
+	}
+	return c.Next()
+}
+
+func (s *Server) enrichChangeOrder(co *models.ChangeOrder, proj models.Project) {
+	if co == nil {
+		return
+	}
+	if co.ApprovalToken != nil && *co.ApprovalToken != "" {
+		co.ApprovalURL = s.appBaseURL + "/approve/" + *co.ApprovalToken
+		co.PDFURL = "/api/change-orders/" + itoa64(co.ID) + "/pdf?token=" + *co.ApprovalToken
+		draft := ""
+		if co.DraftedMessage != nil {
+			draft = *co.DraftedMessage
+		}
+		co.WhatsAppURL = agent.BuildWhatsAppURL(proj.ClientWhatsApp, draft, co.ApprovalURL)
+	} else if co.GateDecision == models.DecisionApprovedBill {
+		co.PDFURL = "/api/change-orders/" + itoa64(co.ID) + "/pdf"
+	}
 }
 
 func dbStatus(pool *pgxpool.Pool) string {
