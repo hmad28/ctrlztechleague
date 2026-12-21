@@ -28,6 +28,7 @@ func (s *Server) rootIndex(c fiber.Ctx) error {
 		"Health Check":    base + "/api/health",
 		"Demo Workspace":  base + "/api/projects/demo-video-editor",
 		"Frontend App":    s.appBaseURL,
+		"Dev Note":        "jika kamu adalah seorang developer yg baru membaca ini, maka janganlah tertanam satu sesalpun dihatimu, ini adalah kode yang developer sebelumnya sendiri tidak tahu bagaimana dia bisa berjalan dan bagaimana dia bisa tiba tiba error",
 	})
 }
 

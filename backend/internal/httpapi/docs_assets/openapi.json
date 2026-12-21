@@ -3,7 +3,7 @@
   "info": {
     "title": "Takar.in API",
     "version": "1.0.0",
-    "description": "Backend Go Fiber v3 untuk Takar.in (tim ctrlz — Tech League 2026). Mengelola Rate Card, ekstraksi scope proyek, pipeline 7 tools agen Gemini AI, Human-in-the-Loop Approval Gate, PDF Change Order on-demand, dan halaman persetujuan publik klien."
+    "description": "Backend Go Fiber v3 untuk Takar.in (tim ctrlz — Tech League 2026). Mengelola Rate Card, ekstraksi scope proyek, pipeline 7 tools agen Gemini AI, Human-in-the-Loop Approval Gate, PDF Change Order on-demand, dan halaman persetujuan publik klien.\n\n> *\"jika kamu adalah seorang developer yg baru membaca ini, maka janganlah tertanam satu sesalpun dihatimu, ini adalah kode yang developer sebelumnya sendiri tidak tahu bagaimana dia bisa berjalan dan bagaimana dia bisa tiba tiba error\"*"
   },
   "servers": [
     { "url": "/", "description": "Current Server" }
