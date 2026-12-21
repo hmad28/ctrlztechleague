@@ -10,17 +10,23 @@ Dokumen ini disusun sebagai acuan desain **UI/UX di Figma** dan **implementasi F
 
 ```mermaid
 flowchart TD
-    LAND["/ — Landing Page & Live Preview (Tanpa Login)"] -->|1-Klik Demo Skenario| WS["/projects/[id] — Workspace 3 Kolom (Inti)"]
-    LAND -->|Masuk / Kelola Proyek| LIST["/projects — Daftar Proyek & Rate Card"]
-    LIST -->|Atur Standar Jasa| RATE["/rate-cards — Setup Rate Card per Jasa"]
+    LAND["/ — Beranda / Landing Page (Tanpa Login)"] -->|1-Klik Demo Skenario| WS["/projects/[id] — Workspace 3 Kolom (Inti)"]
+    LAND -->|Masuk Akun| LOGIN["/login — Login & 1-Klik Akun Demo"]
+    LOGIN -->|Berhasil Masuk| LIST["/projects — Dashboard & Daftar Proyek"]
+    LAND -->|Langsung ke Dashboard Demo| LIST
+    LIST -->|Bell Icon Header| NOTIF["Drawer Notifikasi (Reminder & Status Klien)"]
+    LIST -->|Atur Standar Jasa| RATE["/rate-cards — Setup Rate Card & Identitas Studio"]
     LIST -->|Klik Proyek| WS
-    LIST -->|"+ Proyek Baru (extract_scope)"| ONBOARD["Modal / Halaman /projects/new"]
-    RATE -->|Dipilih saat Open Proyek| ONBOARD
+    LIST -->|"+ Proyek Baru (extract_scope)"| ONBOARD["/projects/new — Ekstraksi Scope"]
+    RATE -->|Auto-fill saat Buat Proyek| ONBOARD
     ONBOARD -->|Scope Dikonfirmasi| WS
-    WS -->|Atur Rate Card, Kalender & WA| SETTINGS["Drawer / /projects/[id]/settings"]
+    WS -->|Override Rate Card, Kalender & WA| SETTINGS["Drawer /projects/[id]/settings"]
     WS -->|Approve & Buat Change Order| OUT["Panel Output: PDF + Link /approve/:token + wa.me"]
     OUT -->|Klien Buka Link dari WA| APPROVE["/approve/[token] — Halaman Persetujuan Klien (Tanpa Login)"]
 ```
+
+### Struktur App Shell (Setelah Masuk Dashboard)
+- **Top Navbar (Desktop & Mobile):** Logo **Takar.in** | Menu: **Dashboard** (`/projects`), **Rate Card** (`/rate-cards`) | Kanan: **Bell Icon Notifikasi** (dengan *badge* jumlah belum dibaca) + Badge Akun / *Demo Mode*.
 
 ---
 
@@ -41,24 +47,24 @@ flowchart TD
 ## 3. Konsep Detail Per Halaman
 
 **Ringkasan Jumlah Desain yang Dibutuhkan dari Tim UI/UX:**
-- **5 Halaman Utama** *(sudah sinkron dengan route di `frontend/src/routes`)*: `/` (Landing + Demo 1-Klik), `/projects` (Daftar Proyek), `/projects/new` (Wizard Ekstraksi Scope), `/projects/[id]` (Workspace 3 Kolom + versi Mobile 3 Tab), dan `/approve/[token]` (Halaman Persetujuan Klien).
-- **1 Halaman / Drawer Setup Rate Card (`/rate-cards`)** + **1 Drawer Settings Proyek** (bisa didesain sebagai modal/drawer agar ringan).
+- **6 Halaman Utama:** `/` (Beranda/Landing + Demo 1-Klik), `/login` (Masuk + 1-Klik Akun Demo), `/projects` (Dashboard Proyek), `/rate-cards` (Setup Rate Card & Identitas Studio), `/projects/new` (Wizard Ekstraksi Scope), `/projects/[id]` (Workspace 3 Kolom + versi Mobile 3 Tab), dan `/approve/[token]` (Halaman Persetujuan Klien). *(Catatan: `/login` dan `/rate-cards` perlu ditambahkan ke `frontend/src/routes`).*
+- **2 Drawer/Overlay Ringan:** **Drawer Notifikasi** (dari Bell Icon di header dashboard) + **Drawer Settings Proyek** (override per proyek).
 - **Catatan untuk Halaman `/projects/[id]`:** Disarankan membuat versi **Desktop** (3 kolom) dan **Mobile** (3 tab bawah), plus 1 tampilan **state sesudah Approve** (output PDF + link + `wa.me`).
 
 ---
 
 ### Halaman 1: Landing Page & 1-Klik Demo (`/`)
 **Target Pengguna:** Juri Tech League, pengunjung dari QR Poster, dan freelancer baru.  
-**Tujuan:** Dalam 5 detik pengunjung paham masalah *sungkan menagih* dan bisa langsung masuk ke demo interaktif tanpa daftar akun.
+**Tujuan:** Dalam 5 detik pengunjung paham masalah *sungkan menagih*, bisa melihat fitur utama Takar.in, lalu memilih **coba demo langsung tanpa login** atau **masuk ke akun/dashboard**.
 
 **Susunan Section (Dari Atas ke Bawah):**
-1. **Top Navbar Minimalis:** Logo **Takar.in** (tim ctrlz), tautan ringkas (*Alur Kerja*, *7 Tools Agen*), CTA kanan: **Masuk Demo** & **Coba Workspace Gratis**.
+1. **Top Navbar Minimalis:** Logo **Takar.in** (tim ctrlz), tautan ringkas (*Alur Kerja*, *7 Tools Agen*), CTA kanan: **Masuk** (`/login`) & **Coba Demo Gratis**.
 2. **Hero Section:**
    - **Headline:** Fokus pada menghentikan revisi gratis di chat klien tanpa merusak relasi.
-   - **Subheadline:** Penjelasan singkat alur: agen baca brief → pantau chat → hitung biaya & jadwal → tunggu klik **Setuju** dari kamu sebelum apa pun dikirim.
+   - **Subheadline:** Penjelasan singkat alur: atur rate card → agen baca brief → pantau chat → hitung biaya & jadwal → tunggu klik **Setuju** dari kamu sebelum apa pun dikirim.
    - **2 Tombol Utama (CTA):**
      - Primary: **Coba Demo Interaktif (Tanpa Login)** → langsung buka `/projects/demo-video-editor`.
-     - Secondary: **Buat Proyek Baru** → ke `/projects/new`.
+     - Secondary: **Masuk ke Dashboard** → ke `/login` (atau langsung `/projects` untuk sesi demo).
    - **Kartu Pilih Skenario Demo Cepat (3 Preset Sintetis):**
      1. *Video Editor* — Deal Rp3jt, jatah 2x revisi (skenario klien minta tambah scene + format vertikal).
      2. *Web Developer* — Deal Rp5jt, landing page 5 section (skenario klien minta tambah halaman admin/login).
@@ -72,10 +78,28 @@ flowchart TD
 
 ---
 
-### Halaman 2: Daftar Proyek, Setup Rate Card & Ekstraksi Scope (`/projects`, `/rate-cards`, `/projects/new`)
+### Halaman 2: Login & Akses Cepat Demo (`/login`)
+**Target Pengguna:** Freelancer yang ingin masuk ke dashboard pribadinya, serta juri yang menguji alur autentikasi.  
+**Prinsip Wajib:** Halaman ini **tidak boleh menghalangi** akses demo QR Poster (jalur 1-klik demo tetap tersedia di `/` dan di halaman ini).
+
+**Elemen Halaman:**
+- Form Login sederhana (Email & Password).
+- Tombol menonjol: **"Masuk sebagai Akun Demo Freelancer (1-Klik)"** yang langsung mengisi sesi demo dan mengarahkan ke `/projects`.
+- Tautan kembali ke Beranda (`/`).
+
+---
+
+### Halaman 3: Dashboard, Notifikasi, Setup Rate Card & Ekstraksi Scope (`/projects`, `/rate-cards`, `/projects/new`)
 **Target Pengguna:** Freelancer yang membuka satu atau beberapa jenis jasa dan mengelola beberapa klien aktif.
 
-#### A. `/projects` (Dashboard Ringkas)
+#### A. `/projects` (Dashboard Utama + Drawer Notifikasi)
+- **Header & Drawer Notifikasi (Bell Icon — Tersedia di Semua Halaman Dashboard):**
+  - **Bell Icon** di kanan atas navbar dengan badge angka *unread*.
+  - Saat diklik, membuka **Dropdown / Slide-over Drawer Notifikasi** berisi 3 tipe event utama:
+    1. **Keputusan Klien (`/approve/:token`):** *"PT Nusantara menyetujui Change Order CO-2026-001 (Rp600.000)"* → klik langsung buka Workspace proyek terkait.
+    2. **Pengingat Terjadwal (`schedule_reminder`):** *"Pengingat H+3 untuk CO-2026-001 siap disetujui & dikirim via WA"* → tombol cepat *Tinjau & Kirim*.
+    3. **Deteksi Scope Creep Baru:** *"Pesan baru di Proyek Video Company Profile terdeteksi OUT_OF_SCOPE"* → klik langsung menuju Approval Gate.
+  - Tombol *"Tandai semua sudah dibaca"* dan filter ringkas (*Semua* | *Butuh Tindakan*).
 - **Summary Strip Atas (3 Metrik):**
   - *Proyek Aktif* (mis. `3 Proyek`)
   - *Permintaan Di Luar Scope Terdeteksi* (mis. `4 Item`)
@@ -83,12 +107,14 @@ flowchart TD
 - **Daftar Kartu Proyek:** Judul proyek, nama klien, kategori jasa & Rate Card aktif, progress bar kuota revisi (mis. `2/2 Terpakai`), badge status (mis. `1 Menunggu Approval`), dan tombol **Buka Workspace**.
 - **Tombol `+ Proyek Baru`** & pintasan **Atur Rate Card** di kanan atas.
 
-#### B. `/rate-cards` (Setup Standar Rate Card per Jasa — Punya Smart Default)
-Freelancer dapat membuat lebih dari 1 Rate Card sesuai jasa yang ia tawarkan (mis. *Video Editing*, *Web Landing Page*, *Desain Konten*), atau langsung pakai **Standar Rekomendasi** tanpa ribet:
-- **Kartu per Jasa:** Nama Jasa + Mode Hitung:
+#### B. `/rate-cards` (Master Data, Identitas Studio & Standar Rate Card per Jasa)
+Freelancer mengatur master data sekali di awal (dengan **Standar Rekomendasi** bawaan agar tetap instan):
+- **Identitas Freelancer / Studio (Untuk Kop PDF & WA):** Nama Freelancer/Studio, Nomor WhatsApp pribadi/bisnis, dan catatan syarat pembayaran standar (mis. *"DP 50% / Pelunasan H+3 setelah approval"*).
+- **Kartu Rate Card per Jasa** (bisa lebih dari 1 jasa, mis. *Video Editing*, *Web Landing Page*, *Desain Konten*) + Mode Hitung:
   - **Persentase Bobot Proyek (*Default Indonesia*):** atur persentase tambahan dari nilai kontrak awal untuk tingkat **Ringan** (mis. `10%`), **Sedang** (mis. `20%`), dan **Berat** (mis. `40%`).
   - **Nominal Tetap per Bobot (*Flat Tier*):** atur nominal rupiah tetap untuk **Ringan**, **Sedang**, **Berat**.
   - **Lama Pengerjaan (*Harian / Per Jam*):** tarif jika pekerjaan dihitung berdasarkan durasi kerja.
+- **Kalender Beban Kerja Default (`read_calendar`):** Status koneksi Google Calendar + jadwal sibuk default untuk simulasi demo.
 - **Tombol `+ Tambah Jasa`** & **1-Klik Reset ke Standar Industri**.
 
 #### C. `/projects/new` (Wizard 2 Langkah untuk Tool `extract_scope`)
@@ -110,7 +136,7 @@ Freelancer dapat membuat lebih dari 1 Rate Card sesuai jasa yang ia tawarkan (mi
 
 ---
 
-### Halaman 3: Workspace Utama 3 Kolom (`/projects/[id]`) — *Bintang Utama Aplikasi*
+### Halaman 4: Workspace Utama 3 Kolom (`/projects/[id]`) — *Bintang Utama Aplikasi*
 Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
 
 ```
@@ -172,7 +198,7 @@ Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
 
 ---
 
-### Halaman 4: Halaman Persetujuan Publik Klien (`/approve/[token]`)
+### Halaman 5: Halaman Persetujuan Publik Klien (`/approve/[token]`)
 **Target Pengguna:** Klien dari freelancer (dibuka dari link WA atau QR Poster **tanpa login**).  
 **Desain Wajib:** *Mobile-First* (maksimal lebar baca `640px` di tengah layar agar enak dilihat di HP maupun desktop), bersih, resmi, dan bebas jargon teknis AI.
 
@@ -195,7 +221,7 @@ Halaman ini adalah pusat interaksi selama video demo dan penilaian juri.
 
 ---
 
-### Halaman 5: Pengaturan Proyek, Kalender & WhatsApp (`/projects/[id]/settings` atau Drawer)
+### Halaman 6: Pengaturan Proyek, Kalender & WhatsApp (`/projects/[id]/settings` atau Drawer)
 Bisa dibuat sebagai **Drawer/Modal** dari tombol pengaturan di Header Workspace agar alur tidak keluar dari konteks:
 - **Edit Scope & Rate Card Proyek:** Ubah aturan bobot (*Ringan/Sedang/Berat*), nilai kontrak, atau kuota revisi jika ada penyesuaian khusus di tengah proyek.
 - **Kalender Beban Kerja (`read_calendar`):**
@@ -211,6 +237,7 @@ Bisa dibuat sebagai **Drawer/Modal** dari tombol pengaturan di Header Workspace 
 Mohon dicek & disepakati sebelum mulai membuat *high-fidelity mockup* di Figma:
 1. **Navigasi Mobile Workspace:** Apakah pola **Bottom Tab Bar 3 Tab** (`Chat` | `Agent Trace` | `Approval Gate`) di layar HP sudah paling nyaman dan tidak membuat pengguna bingung?
 2. **Penonjolan Visual Approval Gate:** Bagaimana desain kartu *Approval Gate* agar terasa jelas bedanya antara **"AI baru mengusulkan"** vs **"Sudah resmi disetujui & siap dikirim ke klien"**?
-3. **Komponen Nada Pesan:** Apakah 3 pilihan nada (*Sopan & Hangat*, *Profesional Netral*, *Tegas*) dibuat bentuk *segmented control / pills* di atas textarea draf pesan?
-4. **Identitas Visual, Palet Warna & Poster:** Penentuan penuh palet warna produk (brand, surface, status badge) oleh tim UI/UX, tipografi yang terbaca rapi di nominal rupiah (`tabular-nums`), dan desain halaman `/` supaya tampil meyakinkan saat QR Poster `1080×1350` di-scan juri.
-5. **Microcopy Indonesia:** Memastikan seluruh label tombol, status *badge*, dan pesan contoh terasa natural untuk freelancer Indonesia (bukan terjemahan kaku bahasa Inggris).
+3. **Drawer Notifikasi & Halaman Rate Card:** Apakah panel notifikasi (Bell Icon) dan halaman `/rate-cards` sudah terasa ringkas, intuitif, dan bebas kesan ERP yang berat?
+4. **Komponen Nada Pesan:** Apakah 3 pilihan nada (*Sopan & Hangat*, *Profesional Netral*, *Tegas*) dibuat bentuk *segmented control / pills* di atas textarea draf pesan?
+5. **Identitas Visual, Palet Warna & Poster:** Penentuan penuh palet warna produk (brand, surface, status badge) oleh tim UI/UX, tipografi yang terbaca rapi di nominal rupiah (`tabular-nums`), dan desain halaman `/` supaya tampil meyakinkan saat QR Poster `1080×1350` di-scan juri.
+6. **Microcopy Indonesia:** Memastikan seluruh label tombol, status *badge*, dan pesan contoh terasa natural untuk freelancer Indonesia (bukan terjemahan kaku bahasa Inggris).
