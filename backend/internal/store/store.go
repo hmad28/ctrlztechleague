@@ -12,7 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var ErrNotFound = errors.New("not found")
+var (
+	ErrNotFound      = errors.New("not found")
+	ErrDemoProtected = errors.New("proyek demo bawaan tidak dapat dihapus; gunakan reset-demo")
+)
 
 type Store struct {
 	pool *pgxpool.Pool

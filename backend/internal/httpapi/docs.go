@@ -79,6 +79,7 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 				"name": "Auth Demo, Profile & Rate Cards",
 				"endpoints": []string{
 					"POST /api/auth/demo-login",
+					"POST /api/auth/login",
 					"GET /api/profile",
 					"PUT /api/profile",
 					"GET /api/rate-cards",
@@ -96,6 +97,7 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 					"POST /api/projects",
 					"GET /api/projects/:id",
 					"PATCH /api/projects/:id",
+					"DELETE /api/projects/:id",
 					"POST /api/projects/:id/reset-demo",
 					"POST /api/projects/:id/messages",
 				},

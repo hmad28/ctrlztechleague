@@ -32,6 +32,13 @@
         "responses": { "200": { "description": "Sesi demo aktif beserta profil studio" } }
       }
     },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Profile & Rate Cards"],
+        "summary": "Masuk ke dashboard dengan email/password (kompatibel mode demo)",
+        "responses": { "200": { "description": "Sesi aktif beserta profil studio" } }
+      }
+    },
     "/api/profile": {
       "get": {
         "tags": ["Profile & Rate Cards"],
@@ -168,6 +175,12 @@
         "summary": "Override pengaturan tarif, kuota revisi, atau nomor WA proyek",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "Pengaturan proyek diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Hapus proyek non-demo (proyek demo bawaan dilindungi)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Proyek dihapus" } }
       }
     },
     "/api/projects/{id}/reset-demo": {
@@ -222,7 +235,7 @@
         "summary": "Render & unduh PDF Change Order on-demand (Maroto v2)",
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
-          { "name": "token", "in": "query", "required": false, "schema": { "type": "string" } }
+          { "name": "token", "in": "query", "required": true, "schema": { "type": "string" } }
         ],
         "responses": { "200": { "description": "File application/pdf" } }
       }

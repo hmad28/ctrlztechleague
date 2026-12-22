@@ -243,6 +243,25 @@ func (s *Store) ResetDemoProject(ctx context.Context, projectID int64) (models.P
 	return s.GetProjectByIDOrSlug(ctx, strconv.FormatInt(p.ID, 10))
 }
 
+// DeleteProject menghapus proyek non-demo; proyek demo bawaan dilindungi agar landing page tetap aman.
+func (s *Store) DeleteProject(ctx context.Context, idOrSlug string) (int64, error) {
+	p, err := s.GetProjectByIDOrSlug(ctx, idOrSlug)
+	if err != nil {
+		return 0, err
+	}
+	if p.IsDemo {
+		return 0, ErrDemoProtected
+	}
+	tag, err := s.pool.Exec(ctx, `DELETE FROM projects WHERE id = $1`, p.ID)
+	if err != nil {
+		return 0, err
+	}
+	if tag.RowsAffected() == 0 {
+		return 0, ErrNotFound
+	}
+	return p.ID, nil
+}
+
 const projectSelectSQL = `
 	SELECT id, slug, is_demo, rate_card_id, title, client_name, COALESCE(client_whatsapp, ''),
 	       COALESCE(category, ''), raw_brief, deliverables_json, excluded_items_json,
