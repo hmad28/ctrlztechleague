@@ -1,9 +1,12 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +15,7 @@ import (
 	"github.com/hmad28/ctrlztechleague/backend/internal/agent"
 	"github.com/hmad28/ctrlztechleague/backend/internal/models"
 	"github.com/hmad28/ctrlztechleague/backend/internal/store"
+	ledongpdf "github.com/ledongthuc/pdf"
 )
 
 func (s *Server) listProjects(c fiber.Ctx) error {
@@ -40,11 +44,20 @@ type extractScopeRequest struct {
 
 func (s *Server) extractScope(c fiber.Ctx) error {
 	var body extractScopeRequest
-	if err := c.Bind().Body(&body); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "payload extract-scope tidak valid"})
+	ct := strings.ToLower(c.Get("Content-Type"))
+	if strings.HasPrefix(ct, "multipart/form-data") {
+		parsed, err := parseExtractScopeMultipart(c)
+		if err != nil {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		}
+		body = parsed
+	} else {
+		if err := c.Bind().Body(&body); err != nil {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "payload extract-scope tidak valid"})
+		}
 	}
 	if strings.TrimSpace(body.RawBrief) == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "raw_brief wajib diisi"})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "raw_brief atau brief_file wajib diisi"})
 	}
 
 	start := time.Now()
@@ -264,6 +277,20 @@ func (s *Server) updateProjectSettings(c fiber.Ctx) error {
 	return c.JSON(updated)
 }
 
+func (s *Server) deleteProject(c fiber.Ctx) error {
+	id, err := s.store.DeleteProject(c.Context(), c.Params("id"))
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "proyek tidak ditemukan"})
+		}
+		if errors.Is(err, store.ErrDemoProtected) {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		}
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(fiber.Map{"deleted": true, "id": id})
+}
+
 func (s *Server) resetDemoProject(c fiber.Ctx) error {
 	proj, err := s.store.GetProjectByIDOrSlug(c.Context(), c.Params("id"))
 	if err != nil {
@@ -456,4 +483,103 @@ func maxInt64(a, b int64) int64 {
 
 func itoa64(v int64) string {
 	return strconv.FormatInt(v, 10)
+}
+
+const maxBriefUploadBytes = 2 << 20 // 2 MB
+
+func parseExtractScopeMultipart(c fiber.Ctx) (extractScopeRequest, error) {
+	var req extractScopeRequest
+	req.RawBrief = c.FormValue("raw_brief")
+	req.Title = c.FormValue("title")
+	req.ClientName = c.FormValue("client_name")
+	req.ClientWhatsApp = c.FormValue("client_whatsapp")
+	req.PricingMode = c.FormValue("pricing_mode")
+	req.Save = strings.EqualFold(c.FormValue("save"), "true") || c.FormValue("save") == "1"
+
+	if v := strings.TrimSpace(c.FormValue("hourly_rate")); v != "" {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+			req.HourlyRate = n
+		}
+	}
+	if v := strings.TrimSpace(c.FormValue("contract_value")); v != "" {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+			req.ContractValue = n
+		}
+	}
+	if v := strings.TrimSpace(c.FormValue("rate_card_id")); v != "" {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+			req.RateCardID = &n
+		}
+	}
+
+	fh, err := c.FormFile("brief_file")
+	if err != nil {
+		fh, err = c.FormFile("file")
+	}
+	if err == nil && fh != nil {
+		if fh.Size > maxBriefUploadBytes {
+			return req, fmt.Errorf("ukuran file maksimal 2 MB")
+		}
+		f, err := fh.Open()
+		if err != nil {
+			return req, fmt.Errorf("gagal membuka file brief")
+		}
+		defer f.Close()
+
+		data, err := io.ReadAll(io.LimitReader(f, maxBriefUploadBytes+1))
+		if err != nil {
+			return req, fmt.Errorf("gagal membaca file brief")
+		}
+		if len(data) > maxBriefUploadBytes {
+			return req, fmt.Errorf("ukuran file maksimal 2 MB")
+		}
+
+		ext := strings.ToLower(filepath.Ext(fh.Filename))
+		var extracted string
+		switch ext {
+		case ".txt", ".md", ".csv":
+			extracted = strings.TrimSpace(string(data))
+		case ".pdf":
+			txt, err := extractPDFPlainText(data)
+			if err != nil {
+				return req, err
+			}
+			extracted = txt
+		default:
+			return req, fmt.Errorf("format file harus .txt, .md, atau .pdf")
+		}
+		if extracted != "" {
+			if strings.TrimSpace(req.RawBrief) != "" {
+				req.RawBrief = strings.TrimSpace(req.RawBrief) + "\n\n" + extracted
+			} else {
+				req.RawBrief = extracted
+			}
+		}
+	}
+	return req, nil
+}
+
+func extractPDFPlainText(data []byte) (txt string, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("file PDF tidak valid atau tidak terbaca")
+		}
+	}()
+	r, err := ledongpdf.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return "", fmt.Errorf("gagal membaca PDF: pastikan file tidak terenkripsi")
+	}
+	plain, err := r.GetPlainText()
+	if err != nil {
+		return "", fmt.Errorf("gagal mengekstrak teks dari PDF")
+	}
+	out, err := io.ReadAll(plain)
+	if err != nil {
+		return "", fmt.Errorf("gagal membaca teks PDF")
+	}
+	cleaned := strings.TrimSpace(string(out))
+	if cleaned == "" {
+		return "", fmt.Errorf("PDF tidak berisi teks yang dapat diekstrak (hindari PDF hasil scan gambar)")
+	}
+	return cleaned, nil
 }

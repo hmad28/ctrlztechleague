@@ -16,7 +16,8 @@ import (
 func (s *Store) ListProjects(ctx context.Context) ([]models.ProjectListItem, models.DashboardMetrics, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT p.id, p.slug, p.is_demo, p.rate_card_id, p.title, p.client_name, COALESCE(p.client_whatsapp, ''),
-		       COALESCE(p.category, ''), p.raw_brief, p.deliverables_json, p.excluded_items_json,
+		       COALESCE(p.category, ''), p.raw_brief, COALESCE(p.brief_file_url, ''), COALESCE(p.brief_file_key, ''),
+		       p.deliverables_json, p.excluded_items_json,
 		       p.revision_quota, p.revisions_used, p.pricing_mode, p.rate_rules_json, p.hourly_rate,
 		       p.initial_deadline, p.contract_value, p.status, p.created_at,
 		       COALESCE(SUM(CASE WHEN co.gate_decision = 'pending' THEN 1 ELSE 0 END), 0) AS pending_approvals,
@@ -41,7 +42,8 @@ func (s *Store) ListProjects(ctx context.Context) ([]models.ProjectListItem, mod
 		var initDeadline *time.Time
 		err := rows.Scan(
 			&item.ID, &item.Slug, &item.IsDemo, &item.RateCardID, &item.Title, &item.ClientName,
-			&item.ClientWhatsApp, &item.Category, &item.RawBrief, &delivRaw, &exclRaw,
+			&item.ClientWhatsApp, &item.Category, &item.RawBrief, &item.BriefFileURL, &item.BriefFileKey,
+			&delivRaw, &exclRaw,
 			&item.RevisionQuota, &item.RevisionsUsed, &item.PricingMode, &rulesRaw, &item.HourlyRate,
 			&initDeadline, &item.ContractValue, &item.Status, &item.CreatedAt,
 			&item.PendingApprovals, &item.AcceptedOrders, &item.RevenueProtected,
@@ -130,7 +132,8 @@ func (s *Store) CreateProject(ctx context.Context, p models.Project) (models.Pro
 		)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NULLIF($16, '')::date, $17, $18)
 		RETURNING id, slug, is_demo, rate_card_id, title, client_name, COALESCE(client_whatsapp, ''),
-		          COALESCE(category, ''), raw_brief, deliverables_json, excluded_items_json,
+		          COALESCE(category, ''), raw_brief, COALESCE(brief_file_url, ''), COALESCE(brief_file_key, ''),
+		          deliverables_json, excluded_items_json,
 		          revision_quota, revisions_used, pricing_mode, rate_rules_json, hourly_rate,
 		          initial_deadline, contract_value, status, created_at
 	`,
@@ -178,7 +181,8 @@ func (s *Store) UpdateProjectSettings(ctx context.Context, id int64, clientWA *s
 		    rate_rules_json = $5, hourly_rate = $6, deliverables_json = $7, excluded_items_json = $8
 		WHERE id = $1
 		RETURNING id, slug, is_demo, rate_card_id, title, client_name, COALESCE(client_whatsapp, ''),
-		          COALESCE(category, ''), raw_brief, deliverables_json, excluded_items_json,
+		          COALESCE(category, ''), raw_brief, COALESCE(brief_file_url, ''), COALESCE(brief_file_key, ''),
+		          deliverables_json, excluded_items_json,
 		          revision_quota, revisions_used, pricing_mode, rate_rules_json, hourly_rate,
 		          initial_deadline, contract_value, status, created_at
 	`, id, curr.ClientWhatsApp, curr.RevisionQuota, curr.PricingMode, rulesRaw, curr.HourlyRate, delivRaw, exclRaw)
@@ -243,9 +247,29 @@ func (s *Store) ResetDemoProject(ctx context.Context, projectID int64) (models.P
 	return s.GetProjectByIDOrSlug(ctx, strconv.FormatInt(p.ID, 10))
 }
 
+// DeleteProject menghapus proyek non-demo; proyek demo bawaan dilindungi agar landing page tetap aman.
+func (s *Store) DeleteProject(ctx context.Context, idOrSlug string) (int64, error) {
+	p, err := s.GetProjectByIDOrSlug(ctx, idOrSlug)
+	if err != nil {
+		return 0, err
+	}
+	if p.IsDemo {
+		return 0, ErrDemoProtected
+	}
+	tag, err := s.pool.Exec(ctx, `DELETE FROM projects WHERE id = $1`, p.ID)
+	if err != nil {
+		return 0, err
+	}
+	if tag.RowsAffected() == 0 {
+		return 0, ErrNotFound
+	}
+	return p.ID, nil
+}
+
 const projectSelectSQL = `
 	SELECT id, slug, is_demo, rate_card_id, title, client_name, COALESCE(client_whatsapp, ''),
-	       COALESCE(category, ''), raw_brief, deliverables_json, excluded_items_json,
+	       COALESCE(category, ''), raw_brief, COALESCE(brief_file_url, ''), COALESCE(brief_file_key, ''),
+	       deliverables_json, excluded_items_json,
 	       revision_quota, revisions_used, pricing_mode, rate_rules_json, hourly_rate,
 	       initial_deadline, contract_value, status, created_at
 	FROM projects
@@ -257,7 +281,7 @@ func scanProject(row pgx.Row) (models.Project, error) {
 	var initDeadline *time.Time
 	err := row.Scan(
 		&p.ID, &p.Slug, &p.IsDemo, &p.RateCardID, &p.Title, &p.ClientName, &p.ClientWhatsApp,
-		&p.Category, &p.RawBrief, &delivRaw, &exclRaw,
+		&p.Category, &p.RawBrief, &p.BriefFileURL, &p.BriefFileKey, &delivRaw, &exclRaw,
 		&p.RevisionQuota, &p.RevisionsUsed, &p.PricingMode, &rulesRaw, &p.HourlyRate,
 		&initDeadline, &p.ContractValue, &p.Status, &p.CreatedAt,
 	)

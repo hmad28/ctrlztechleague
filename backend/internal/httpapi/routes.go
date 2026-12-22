@@ -7,10 +7,12 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
+	"github.com/gofiber/fiber/v3/middleware/limiter"
 	"github.com/gofiber/fiber/v3/middleware/logger"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/hmad28/ctrlztechleague/backend/internal/agent"
 	"github.com/hmad28/ctrlztechleague/backend/internal/models"
+	"github.com/hmad28/ctrlztechleague/backend/internal/storage"
 	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -20,14 +22,17 @@ type Options struct {
 	AllowOrigins        []string
 	AppBaseURL          string
 	Agent               *agent.Service
+	Storage             *storage.R2Client
 	WhatsAppVerifyToken string
 	WhatsAppAppSecret   string
+	AIRateLimitMax      int // batas request/menit untuk endpoint AI (default 20)
 }
 
 type Server struct {
 	pool                *pgxpool.Pool
 	store               *store.Store
 	agent               *agent.Service
+	storage             *storage.R2Client
 	appBaseURL          string
 	whatsappVerifyToken string
 	whatsappAppSecret   string
@@ -64,6 +69,7 @@ func NewWithOptions(opts Options) *fiber.App {
 		pool:                opts.Pool,
 		store:               st,
 		agent:               ag,
+		storage:             opts.Storage,
 		appBaseURL:          baseURL,
 		whatsappVerifyToken: opts.WhatsAppVerifyToken,
 		whatsappAppSecret:   opts.WhatsAppAppSecret,
@@ -81,8 +87,29 @@ func NewWithOptions(opts Options) *fiber.App {
 	app.Get("/docs/endpoints", srv.endpointsIndex)
 	app.Get("/docs/schema", srv.schemaPage)
 
+	aiMax := opts.AIRateLimitMax
+	if aiMax <= 0 {
+		aiMax = 20
+	}
+	aiLimiter := limiter.New(limiter.Config{
+		Max:        aiMax,
+		Expiration: 1 * time.Minute,
+		KeyGenerator: func(c fiber.Ctx) string {
+			if xff := strings.TrimSpace(c.Get("X-Forwarded-For")); xff != "" {
+				return strings.TrimSpace(strings.Split(xff, ",")[0])
+			}
+			return c.IP()
+		},
+		LimitReached: func(c fiber.Ctx) error {
+			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+				"error": "Terlalu banyak permintaan ke agen AI, coba lagi dalam beberapa saat.",
+			})
+		},
+	})
+
 	// Auth demo & Studio Profile + Rate Cards + Notifikasi
 	api.Post("/auth/demo-login", srv.requireDB, srv.demoLogin)
+	api.Post("/auth/login", srv.requireDB, srv.login)
 	api.Get("/profile", srv.requireDB, srv.getProfile)
 	api.Put("/profile", srv.requireDB, srv.updateProfile)
 
@@ -95,14 +122,21 @@ func NewWithOptions(opts Options) *fiber.App {
 	api.Get("/notifications", srv.requireDB, srv.listNotifications)
 	api.Post("/notifications/read", srv.requireDB, srv.markNotificationsRead)
 
+	// Media Storage (Cloudflare R2)
+	api.Post("/uploads/profile", srv.requireDB, srv.uploadProfileMedia)
+	api.Post("/projects/:id/attachments", srv.requireDB, srv.uploadProjectAttachment)
+	api.Get("/media", srv.requireDB, srv.listMediaAssets)
+	api.Delete("/media/:id", srv.requireDB, srv.deleteMediaAsset)
+
 	// Projects & Ekstraksi Scope & Chat Monitor
 	api.Get("/projects", srv.requireDB, srv.listProjects)
-	api.Post("/projects/extract-scope", srv.extractScope)
+	api.Post("/projects/extract-scope", aiLimiter, srv.extractScope)
 	api.Post("/projects", srv.requireDB, srv.createProject)
 	api.Get("/projects/:id", srv.requireDB, srv.getProjectWorkspace)
 	api.Patch("/projects/:id", srv.requireDB, srv.updateProjectSettings)
+	api.Delete("/projects/:id", srv.requireDB, srv.deleteProject)
 	api.Post("/projects/:id/reset-demo", srv.requireDB, srv.resetDemoProject)
-	api.Post("/projects/:id/messages", srv.requireDB, srv.postProjectMessage)
+	api.Post("/projects/:id/messages", aiLimiter, srv.requireDB, srv.postProjectMessage)
 
 	// Approval Gate, Change Order PDF & Reminders
 	api.Post("/change-orders/:id/decision", srv.requireDB, srv.decideChangeOrder)

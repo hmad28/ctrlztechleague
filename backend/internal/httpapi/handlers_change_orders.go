@@ -185,10 +185,9 @@ func (s *Server) downloadChangeOrderPDF(c fiber.Ctx) error {
 			"error": "PDF Change Order hanya dapat diterbitkan setelah disetujui freelancer pada Approval Gate",
 		})
 	}
-	if token := strings.TrimSpace(c.Query("token")); token != "" {
-		if co.ApprovalToken == nil || *co.ApprovalToken != token {
-			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "token tidak valid"})
-		}
+	token := strings.TrimSpace(c.Query("token"))
+	if token == "" || co.ApprovalToken == nil || *co.ApprovalToken != token {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "token persetujuan wajib dan harus valid"})
 	}
 
 	proj, err := s.store.GetProjectByIDOrSlug(ctx, itoa64(co.ProjectID))

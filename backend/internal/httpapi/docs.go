@@ -21,6 +21,7 @@ func (s *Server) rootIndex(c fiber.Ctx) error {
 		"Status":          "ok",
 		"Database":        dbStatus(s.pool),
 		"AI Agent":        agentStatus(s),
+		"Object Storage":  storageStatus(s),
 		"Documentation":   base + "/docs",
 		"Endpoint Docs":   base + "/docs/endpoints",
 		"OpenAPI Spec":    base + "/docs/openapi.json",
@@ -79,6 +80,7 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 				"name": "Auth Demo, Profile & Rate Cards",
 				"endpoints": []string{
 					"POST /api/auth/demo-login",
+					"POST /api/auth/login",
 					"GET /api/profile",
 					"PUT /api/profile",
 					"GET /api/rate-cards",
@@ -96,6 +98,7 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 					"POST /api/projects",
 					"GET /api/projects/:id",
 					"PATCH /api/projects/:id",
+					"DELETE /api/projects/:id",
 					"POST /api/projects/:id/reset-demo",
 					"POST /api/projects/:id/messages",
 				},
@@ -111,16 +114,27 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 				},
 			},
 			{
-				"name": "Notifications & WhatsApp Webhook",
+				"name": "Notifications, Media R2 & WhatsApp Webhook",
 				"endpoints": []string{
 					"GET /api/notifications",
 					"POST /api/notifications/read",
+					"POST /api/uploads/profile",
+					"POST /api/projects/:id/attachments",
+					"GET /api/media",
+					"DELETE /api/media/:id",
 					"GET /api/webhooks/whatsapp",
 					"POST /api/webhooks/whatsapp",
 				},
 			},
 		},
 	})
+}
+
+func storageStatus(s *Server) string {
+	if s.storage != nil && s.storage.Enabled() {
+		return "cloudflare_r2 (" + s.storage.Bucket() + ")"
+	}
+	return "not_configured"
 }
 
 func requestBaseURL(c fiber.Ctx) string {

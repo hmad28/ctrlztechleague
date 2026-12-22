@@ -16,8 +16,31 @@ func (s *Server) demoLogin(c fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 	return c.JSON(fiber.Map{
-		"mode":    "demo",
-		"profile": profile,
+		"mode":          "demo",
+		"authenticated": true,
+		"profile":       profile,
+	})
+}
+
+func (s *Server) login(c fiber.Ctx) error {
+	var body struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if len(c.Body()) > 0 {
+		if err := c.Bind().Body(&body); err != nil {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "payload login tidak valid"})
+		}
+	}
+	profile, err := s.store.GetDefaultProfile(c.Context())
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(fiber.Map{
+		"mode":          "demo",
+		"authenticated": true,
+		"email":         strings.TrimSpace(body.Email),
+		"profile":       profile,
 	})
 }
 

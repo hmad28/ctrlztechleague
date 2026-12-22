@@ -1,0 +1,37 @@
+name: Sync Static Assets to Cloudflare R2
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/**"
+      - ".github/workflows/sync-r2-assets.yml"
+  workflow_dispatch:
+
+jobs:
+  sync-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync assets/ to R2 public/ prefix
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID || '42cba9ac6f1df4e3870ba09b3a835ab3' }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || 'takarin-assets' }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
+            echo "::warning::Secrets R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY belum diset; skip sync R2."
+            exit 0
+          fi
+
+          aws s3 sync ./assets "s3://${R2_BUCKET}/public/" \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" \
+            --exclude "*.gitkeep" \
+            --exclude ".DS_Store" \
+            --cache-control "public, max-age=86400" \
+            --delete
+          echo "Synced assets/ -> https://takarin-assets.reycannavaro.dev/public/"

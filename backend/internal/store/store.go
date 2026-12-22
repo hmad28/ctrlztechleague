@@ -12,7 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var ErrNotFound = errors.New("not found")
+var (
+	ErrNotFound      = errors.New("not found")
+	ErrDemoProtected = errors.New("proyek demo bawaan tidak dapat dihapus; gunakan reset-demo")
+)
 
 type Store struct {
 	pool *pgxpool.Pool
@@ -33,13 +36,16 @@ func (s *Store) GetDefaultProfile(ctx context.Context) (models.StudioProfile, er
 	var slotsRaw []byte
 	err := s.pool.QueryRow(ctx, `
 		SELECT id, slug, studio_name, owner_name, email, whatsapp, timezone,
-		       payment_terms, calendar_connected, busy_slots_json, created_at
+		       payment_terms, COALESCE(avatar_url, ''), COALESCE(avatar_key, ''),
+		       COALESCE(logo_url, ''), COALESCE(logo_key, ''),
+		       calendar_connected, busy_slots_json, created_at
 		FROM studio_profiles
 		WHERE slug = 'default-demo'
 		LIMIT 1
 	`).Scan(
 		&p.ID, &p.Slug, &p.StudioName, &p.OwnerName, &p.Email, &p.WhatsApp, &p.Timezone,
-		&p.PaymentTerms, &p.CalendarConnected, &slotsRaw, &p.CreatedAt,
+		&p.PaymentTerms, &p.AvatarURL, &p.AvatarKey, &p.LogoURL, &p.LogoKey,
+		&p.CalendarConnected, &slotsRaw, &p.CreatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
