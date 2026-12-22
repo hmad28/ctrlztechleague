@@ -69,6 +69,10 @@ type StudioProfile struct {
 	WhatsApp          string     `json:"whatsapp"`
 	Timezone          string     `json:"timezone"`
 	PaymentTerms      string     `json:"payment_terms"`
+	AvatarURL         string     `json:"avatar_url"`
+	AvatarKey         string     `json:"-"`
+	LogoURL           string     `json:"logo_url"`
+	LogoKey           string     `json:"-"`
 	CalendarConnected bool       `json:"calendar_connected"`
 	BusySlots         []BusySlot `json:"busy_slots"`
 	CreatedAt         time.Time  `json:"created_at"`
@@ -84,6 +88,8 @@ type Project struct {
 	ClientWhatsApp  string     `json:"client_whatsapp"`
 	Category        string     `json:"category"`
 	RawBrief        string     `json:"raw_brief"`
+	BriefFileURL    string     `json:"brief_file_url,omitempty"`
+	BriefFileKey    string     `json:"-"`
 	Deliverables    []string   `json:"deliverables"`
 	ExcludedItems   []string   `json:"excluded_items"`
 	RevisionQuota   int        `json:"revision_quota"`
@@ -117,10 +123,25 @@ type ClientMessage struct {
 	Sender         string    `json:"sender"`
 	Channel        string    `json:"channel"`
 	Content        string    `json:"content"`
+	AttachmentURL  string    `json:"attachment_url,omitempty"`
+	AttachmentKey  string    `json:"-"`
 	Classification *string   `json:"classification,omitempty"`
 	Reasoning      *string   `json:"reasoning,omitempty"`
 	ExternalMsgID  *string   `json:"external_msg_id,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+}
+
+type MediaAsset struct {
+	ID           int64     `json:"id"`
+	Bucket       string    `json:"bucket"`
+	ObjectKey    string    `json:"object_key"`
+	PublicURL    string    `json:"public_url"`
+	Folder       string    `json:"folder"`
+	OriginalName string    `json:"original_name"`
+	ContentType  string    `json:"content_type"`
+	SizeBytes    int64     `json:"size_bytes"`
+	ProjectID    *int64    `json:"project_id,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 type ChangeOrder struct {

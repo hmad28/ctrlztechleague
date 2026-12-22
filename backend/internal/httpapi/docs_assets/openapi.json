@@ -15,6 +15,7 @@
     { "name": "Approval Gate & PDF", "description": "Keputusan manusia, PDF Change Order on-demand, dan reminder" },
     { "name": "Public Client Approval", "description": "Halaman persetujuan klien tanpa login (/approve/:token)" },
     { "name": "Notifications", "description": "Drawer notifikasi freelancer" },
+    { "name": "Media Storage (R2)", "description": "Upload avatar, logo studio, dokumen brief & lampiran ke Cloudflare R2" },
     { "name": "WhatsApp Webhook", "description": "Meta WhatsApp Cloud API adapter (Stretch)" }
   ],
   "paths": {
@@ -290,6 +291,36 @@
           "content": { "application/json": { "example": {} } }
         },
         "responses": { "200": { "description": "Berhasil" } }
+      }
+    },
+    "/api/uploads/profile": {
+      "post": {
+        "tags": ["Media Storage (R2)"],
+        "summary": "Upload foto profil (avatar) atau logo studio ke R2 (folder studio/avatars atau studio/logos)",
+        "responses": { "201": { "description": "Profil diperbarui dan file tersimpan di R2" } }
+      }
+    },
+    "/api/projects/{id}/attachments": {
+      "post": {
+        "tags": ["Media Storage (R2)"],
+        "summary": "Upload dokumen brief atau lampiran chat proyek ke R2 (folder projects/{id}/briefs atau chat)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "201": { "description": "Lampiran tersimpan di R2" } }
+      }
+    },
+    "/api/media": {
+      "get": {
+        "tags": ["Media Storage (R2)"],
+        "summary": "Daftar aset media R2 yang tertata per folder/proyek",
+        "responses": { "200": { "description": "Daftar media_assets" } }
+      }
+    },
+    "/api/media/{id}": {
+      "delete": {
+        "tags": ["Media Storage (R2)"],
+        "summary": "Hapus aset media dari R2 dan database",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Terhapus" } }
       }
     },
     "/api/webhooks/whatsapp": {

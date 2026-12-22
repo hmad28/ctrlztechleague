@@ -8,6 +8,7 @@ import (
 	"github.com/hmad28/ctrlztechleague/backend/internal/config"
 	"github.com/hmad28/ctrlztechleague/backend/internal/db"
 	"github.com/hmad28/ctrlztechleague/backend/internal/httpapi"
+	"github.com/hmad28/ctrlztechleague/backend/internal/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 )
@@ -36,11 +37,25 @@ func main() {
 		log.Println("GEMINI_API_KEY kosong: agent berjalan dalam mode fallback deterministik")
 	}
 
+	r2 := storage.NewR2Client(storage.R2Config{
+		AccountID:       cfg.R2AccountID,
+		Bucket:          cfg.R2Bucket,
+		AccessKeyID:     cfg.R2AccessKeyID,
+		SecretAccessKey: cfg.R2SecretAccessKey,
+		PublicBaseURL:   cfg.R2PublicURL,
+	})
+	if r2.Enabled() {
+		log.Printf("Cloudflare R2 aktif (bucket: %s)", r2.Bucket())
+	} else {
+		log.Println("Cloudflare R2 belum dikonfigurasi: endpoint upload dalam mode nonaktif")
+	}
+
 	app := httpapi.NewWithOptions(httpapi.Options{
 		Pool:                pool,
 		AllowOrigins:        cfg.FrontendOrigins,
 		AppBaseURL:          cfg.AppBaseURL,
 		Agent:               ag,
+		Storage:             r2,
 		WhatsAppVerifyToken: cfg.WhatsAppVerifyToken,
 		WhatsAppAppSecret:   cfg.WhatsAppAppSecret,
 	})

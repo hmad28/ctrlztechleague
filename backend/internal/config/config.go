@@ -14,6 +14,11 @@ type Config struct {
 	GeminiModel         string
 	WhatsAppVerifyToken string // opsional: verifikasi webhook Meta Cloud API
 	WhatsAppAppSecret   string // opsional: verifikasi X-Hub-Signature-256
+	R2AccountID         string
+	R2Bucket            string
+	R2AccessKeyID       string
+	R2SecretAccessKey   string
+	R2PublicURL         string
 }
 
 func Load() Config {
@@ -26,6 +31,11 @@ func Load() Config {
 		GeminiModel:         getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 		WhatsAppVerifyToken: os.Getenv("WHATSAPP_VERIFY_TOKEN"),
 		WhatsAppAppSecret:   os.Getenv("WHATSAPP_APP_SECRET"),
+		R2AccountID:         os.Getenv("R2_ACCOUNT_ID"),
+		R2Bucket:            getenv("R2_BUCKET", "takarin-assets"),
+		R2AccessKeyID:       os.Getenv("R2_ACCESS_KEY_ID"),
+		R2SecretAccessKey:   os.Getenv("R2_SECRET_ACCESS_KEY"),
+		R2PublicURL:         strings.TrimRight(getenv("R2_PUBLIC_URL", "https://takarin-assets.reycannavaro.dev"), "/"),
 	}
 }
 

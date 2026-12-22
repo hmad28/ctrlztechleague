@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/hmad28/ctrlztechleague/backend/internal/agent"
 	"github.com/hmad28/ctrlztechleague/backend/internal/models"
+	"github.com/hmad28/ctrlztechleague/backend/internal/storage"
 	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -21,6 +22,7 @@ type Options struct {
 	AllowOrigins        []string
 	AppBaseURL          string
 	Agent               *agent.Service
+	Storage             *storage.R2Client
 	WhatsAppVerifyToken string
 	WhatsAppAppSecret   string
 	AIRateLimitMax      int // batas request/menit untuk endpoint AI (default 20)
@@ -30,6 +32,7 @@ type Server struct {
 	pool                *pgxpool.Pool
 	store               *store.Store
 	agent               *agent.Service
+	storage             *storage.R2Client
 	appBaseURL          string
 	whatsappVerifyToken string
 	whatsappAppSecret   string
@@ -66,6 +69,7 @@ func NewWithOptions(opts Options) *fiber.App {
 		pool:                opts.Pool,
 		store:               st,
 		agent:               ag,
+		storage:             opts.Storage,
 		appBaseURL:          baseURL,
 		whatsappVerifyToken: opts.WhatsAppVerifyToken,
 		whatsappAppSecret:   opts.WhatsAppAppSecret,
@@ -117,6 +121,12 @@ func NewWithOptions(opts Options) *fiber.App {
 
 	api.Get("/notifications", srv.requireDB, srv.listNotifications)
 	api.Post("/notifications/read", srv.requireDB, srv.markNotificationsRead)
+
+	// Media Storage (Cloudflare R2)
+	api.Post("/uploads/profile", srv.requireDB, srv.uploadProfileMedia)
+	api.Post("/projects/:id/attachments", srv.requireDB, srv.uploadProjectAttachment)
+	api.Get("/media", srv.requireDB, srv.listMediaAssets)
+	api.Delete("/media/:id", srv.requireDB, srv.deleteMediaAsset)
 
 	// Projects & Ekstraksi Scope & Chat Monitor
 	api.Get("/projects", srv.requireDB, srv.listProjects)

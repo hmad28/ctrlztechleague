@@ -135,6 +135,17 @@
         <tr><td class="col">title, body, is_read</td><td class="type">TEXT, BOOLEAN</td></tr>
       </table>
     </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">media_assets</span><span class="badge">Katalog Cloudflare R2</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col">bucket, object_key</td><td class="type">TEXT, TEXT UNIQUE</td></tr>
+        <tr><td class="col">public_url, folder</td><td class="type">TEXT (studio/avatars, projects/id/...)</td></tr>
+        <tr><td class="col">original_name, content_type, size_bytes</td><td class="type">TEXT, TEXT, BIGINT</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>project_id</td><td class="type">BIGINT -> projects.id</td></tr>
+      </table>
+    </section>
   </main>
 </body>
 </html>

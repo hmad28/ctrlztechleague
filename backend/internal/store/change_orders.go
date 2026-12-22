@@ -15,7 +15,8 @@ import (
 
 func (s *Store) ListMessages(ctx context.Context, projectID int64) ([]models.ClientMessage, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, project_id, sender, channel, content, classification, reasoning, external_msg_id, created_at
+		SELECT id, project_id, sender, channel, content, COALESCE(attachment_url, ''), COALESCE(attachment_key, ''),
+		       classification, reasoning, external_msg_id, created_at
 		FROM client_messages
 		WHERE project_id = $1
 		ORDER BY created_at ASC, id ASC
@@ -28,7 +29,7 @@ func (s *Store) ListMessages(ctx context.Context, projectID int64) ([]models.Cli
 	out := make([]models.ClientMessage, 0)
 	for rows.Next() {
 		var m models.ClientMessage
-		if err := rows.Scan(&m.ID, &m.ProjectID, &m.Sender, &m.Channel, &m.Content, &m.Classification, &m.Reasoning, &m.ExternalMsgID, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.ProjectID, &m.Sender, &m.Channel, &m.Content, &m.AttachmentURL, &m.AttachmentKey, &m.Classification, &m.Reasoning, &m.ExternalMsgID, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, m)
@@ -37,14 +38,18 @@ func (s *Store) ListMessages(ctx context.Context, projectID int64) ([]models.Cli
 }
 
 func (s *Store) CreateMessage(ctx context.Context, projectID int64, sender, channel, content string, externalMsgID *string) (models.ClientMessage, error) {
+	return s.CreateMessageWithAttachment(ctx, projectID, sender, channel, content, "", "", externalMsgID)
+}
+
+func (s *Store) CreateMessageWithAttachment(ctx context.Context, projectID int64, sender, channel, content, attachmentURL, attachmentKey string, externalMsgID *string) (models.ClientMessage, error) {
 	var m models.ClientMessage
 	err := s.pool.QueryRow(ctx, `
-		INSERT INTO client_messages (project_id, sender, channel, content, external_msg_id)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id, project_id, sender, channel, content, classification, reasoning, external_msg_id, created_at
-	`, projectID, sender, channel, content, externalMsgID).Scan(
+		INSERT INTO client_messages (project_id, sender, channel, content, attachment_url, attachment_key, external_msg_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id, project_id, sender, channel, content, COALESCE(attachment_url, ''), COALESCE(attachment_key, ''), classification, reasoning, external_msg_id, created_at
+	`, projectID, sender, channel, content, attachmentURL, attachmentKey, externalMsgID).Scan(
 		&m.ID, &m.ProjectID, &m.Sender, &m.Channel, &m.Content,
-		&m.Classification, &m.Reasoning, &m.ExternalMsgID, &m.CreatedAt,
+		&m.AttachmentURL, &m.AttachmentKey, &m.Classification, &m.Reasoning, &m.ExternalMsgID, &m.CreatedAt,
 	)
 	return m, err
 }
@@ -55,10 +60,10 @@ func (s *Store) UpdateMessageClassification(ctx context.Context, messageID int64
 		UPDATE client_messages
 		SET classification = $2, reasoning = $3
 		WHERE id = $1
-		RETURNING id, project_id, sender, channel, content, classification, reasoning, external_msg_id, created_at
+		RETURNING id, project_id, sender, channel, content, COALESCE(attachment_url, ''), COALESCE(attachment_key, ''), classification, reasoning, external_msg_id, created_at
 	`, messageID, classification, reasoning).Scan(
 		&m.ID, &m.ProjectID, &m.Sender, &m.Channel, &m.Content,
-		&m.Classification, &m.Reasoning, &m.ExternalMsgID, &m.CreatedAt,
+		&m.AttachmentURL, &m.AttachmentKey, &m.Classification, &m.Reasoning, &m.ExternalMsgID, &m.CreatedAt,
 	)
 	return m, err
 }
