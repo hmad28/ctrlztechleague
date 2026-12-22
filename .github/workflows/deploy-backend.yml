@@ -92,10 +92,24 @@ jobs:
           host: ${{ vars.EC2_HOST }}
           username: ${{ vars.EC2_USER || 'ubuntu' }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: GHCR_USER,GHCR_TOKEN
+          envs: GHCR_USER,GHCR_TOKEN,R2_ACCOUNT_ID,R2_BUCKET,R2_ACCESS_KEY_ID,R2_SECRET_ACCESS_KEY,R2_PUBLIC_URL
           script: |
             set -e
             cd /opt/takarin
+            if [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ]; then
+              upsert_env() {
+                local k="$1" v="$2"
+                grep -v "^${k}=" .env > .env.tmp || true
+                printf "%s=%s\n" "$k" "$v" >> .env.tmp
+                mv .env.tmp .env
+                chmod 600 .env
+              }
+              upsert_env "R2_ACCOUNT_ID" "$R2_ACCOUNT_ID"
+              upsert_env "R2_BUCKET" "$R2_BUCKET"
+              upsert_env "R2_ACCESS_KEY_ID" "$R2_ACCESS_KEY_ID"
+              upsert_env "R2_SECRET_ACCESS_KEY" "$R2_SECRET_ACCESS_KEY"
+              upsert_env "R2_PUBLIC_URL" "$R2_PUBLIC_URL"
+            fi
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker compose -f docker-compose.prod.yml pull backend
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
@@ -103,3 +117,8 @@ jobs:
         env:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID || '42cba9ac6f1df4e3870ba09b3a835ab3' }}
+          R2_BUCKET: ${{ vars.R2_BUCKET || 'takarin-assets' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL || 'https://takarin-assets.reycannavaro.dev' }}
