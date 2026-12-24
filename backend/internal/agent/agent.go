@@ -6,491 +6,417 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"log"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/hmad28/ctrlztechleague/backend/internal/models"
+	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 	"google.golang.org/genai"
 )
 
 type Service struct {
-	client *genai.Client
+	apiKey string
 	model  string
 }
 
-func NewService(ctx context.Context, apiKey, model string) *Service {
+func NewService(apiKey, model string) *Service {
 	if model == "" {
-		model = "gemini-3.5-flash-lite"
+		model = "gemini-2.5-flash"
 	}
-	var client *genai.Client
-	if strings.TrimSpace(apiKey) != "" {
-		if c, err := genai.NewClient(ctx, &genai.ClientConfig{
-			APIKey:  apiKey,
-			Backend: genai.BackendGeminiAPI,
-		}); err == nil {
-			client = c
+	return &Service{apiKey: apiKey, model: model}
+}
+
+func (s *Service) HasGemini() bool {
+	return strings.TrimSpace(s.apiKey) != ""
+}
+
+// ExtractScope implements Tool 1: extract_scope
+func (s *Service) ExtractScope(ctx context.Context, rawBrief string, contractValue int64, category string) models.ScopeExtractionResult {
+	if s.HasGemini() {
+		if res, err := s.extractScopeGemini(ctx, rawBrief, contractValue, category); err == nil {
+			res.Source = "gemini"
+			return res
 		}
 	}
-	return &Service{client: client, model: model}
+	return extractScopeDeterministic(rawBrief, contractValue, category)
 }
 
-func (s *Service) HasLLM() bool {
-	return s.client != nil
-}
-
-// --- Tool 1: extract_scope ---
-
-type ExtractScopeResult struct {
-	Scope  models.ExtractedScope `json:"scope"`
-	Source string                `json:"source"` // "gemini" | "heuristic_fallback"
-}
-
-func (s *Service) ExtractScope(ctx context.Context, rawBrief string, hourlyRate, contractValue int64) (ExtractScopeResult, error) {
-	if s.client != nil {
-		res, err := s.extractScopeWithGemini(ctx, rawBrief, hourlyRate, contractValue)
-		if err == nil {
-			return ExtractScopeResult{Scope: res, Source: "gemini"}, nil
-		}
-		log.Printf("gemini extract_scope fallback: %v", err)
-	}
-	return ExtractScopeResult{
-		Scope:  extractScopeFallback(rawBrief, hourlyRate, contractValue),
-		Source: "heuristic_fallback",
-	}, nil
-}
-
-func (s *Service) extractScopeWithGemini(ctx context.Context, rawBrief string, hourlyRate, contractValue int64) (models.ExtractedScope, error) {
-	prompt := fmt.Sprintf(`Kamu adalah asisten manajemen proyek freelancer Indonesia (Takar.in).
-Ekstrak kesepakatan kerja dari teks brief/chat deal awal berikut menjadi struktur JSON yang rapi.
-Gunakan Bahasa Indonesia yang jelas dan singkat.
-Catatan input user: tarif per jam = %d, nilai kontrak awal = %d (jika di brief ada nominal lebih jelas dan input 0, ambil dari brief).
-Jika tanggal deadline tidak disebut di brief, isi initial_deadline dengan "%s".
-
-Teks brief/chat awal:
-"""
-%s
-"""`, hourlyRate, contractValue, time.Now().AddDate(0, 0, 7).Format("2006-01-02"), rawBrief)
-
-	schema := &genai.Schema{
-		Type: genai.TypeObject,
-		Properties: map[string]*genai.Schema{
-			"title":            {Type: genai.TypeString},
-			"category":         {Type: genai.TypeString},
-			"deliverables":     {Type: genai.TypeArray, Items: &genai.Schema{Type: genai.TypeString}},
-			"revision_quota":   {Type: genai.TypeInteger},
-			"excluded_items":   {Type: genai.TypeArray, Items: &genai.Schema{Type: genai.TypeString}},
-			"initial_deadline": {Type: genai.TypeString, Description: "Format YYYY-MM-DD"},
-			"contract_value":   {Type: genai.TypeInteger},
-			"summary":          {Type: genai.TypeString},
-		},
-		Required: []string{"title", "category", "deliverables", "revision_quota", "excluded_items", "initial_deadline", "contract_value", "summary"},
-	}
-
-	temp := float32(0.1)
-	resp, err := s.client.Models.GenerateContent(ctx, s.model, genai.Text(prompt), &genai.GenerateContentConfig{
-		Temperature:      &temp,
-		ResponseMIMEType: "application/json",
-		ResponseSchema:   schema,
+func (s *Service) extractScopeGemini(ctx context.Context, rawBrief string, contractValue int64, category string) (models.ScopeExtractionResult, error) {
+	client, err := genai.NewClient(ctx, &genai.ClientConfig{
+		APIKey:  s.apiKey,
+		Backend: genai.BackendGeminiAPI,
 	})
 	if err != nil {
-		return models.ExtractedScope{}, err
+		return models.ScopeExtractionResult{}, err
 	}
+	prompt := fmt.Sprintf(`Kamu adalah asisten AI Takar.in (Scope Guardian untuk freelancer Indonesia).
+Ekstrak scope proyek dari brief berikut dalam format JSON murni tanpa markdown:
+{
+  "deliverables": ["item1", "item2"],
+  "exclusions": ["hal di luar scope 1", "hal di luar scope 2"],
+  "revision_quota": 2,
+  "initial_deadline": "YYYY-MM-DD",
+  "suggested_value": 3000000,
+  "summary": "Ringkasan 1 kalimat"
+}
+Kategori jasa: %s
+Nilai kontrak hint: %d
+Brief klien:
+%s`, category, contractValue, rawBrief)
 
-	var out models.ExtractedScope
-	if err := json.Unmarshal([]byte(resp.Text()), &out); err != nil {
-		return models.ExtractedScope{}, err
+	resp, err := client.Models.GenerateContent(ctx, s.model, genai.Text(prompt), &genai.GenerateContentConfig{
+		ResponseMIMEType: "application/json",
+	})
+	if err != nil {
+		return models.ScopeExtractionResult{}, err
 	}
-	if out.RevisionQuota < 0 {
-		out.RevisionQuota = 2
-	}
-	if contractValue > 0 && out.ContractValue == 0 {
-		out.ContractValue = contractValue
+	var out models.ScopeExtractionResult
+	if err := json.Unmarshal([]byte(cleanJSON(resp.Text())), &out); err != nil {
+		return models.ScopeExtractionResult{}, err
 	}
 	if len(out.Deliverables) == 0 {
-		out.Deliverables = []string{"Hasil kerja utama sesuai brief"}
+		return models.ScopeExtractionResult{}, fmt.Errorf("empty deliverables")
+	}
+	if out.RevisionQuota <= 0 {
+		out.RevisionQuota = 2
+	}
+	if out.SuggestedValue <= 0 {
+		out.SuggestedValue = contractValue
 	}
 	return out, nil
 }
 
-func extractScopeFallback(rawBrief string, hourlyRate, contractValue int64) models.ExtractedScope {
+func extractScopeDeterministic(rawBrief string, contractValue int64, category string) models.ScopeExtractionResult {
 	lower := strings.ToLower(rawBrief)
-	category := "Jasa Kreatif & Digital"
-	switch {
-	case strings.Contains(lower, "video") || strings.Contains(lower, "reels") || strings.Contains(lower, "editing"):
-		category = "Video Editing"
-	case strings.Contains(lower, "web") || strings.Contains(lower, "landing") || strings.Contains(lower, "aplikasi"):
-		category = "Web Development"
-	case strings.Contains(lower, "desain") || strings.Contains(lower, "feed") || strings.Contains(lower, "logo"):
-		category = "Desain Grafis"
-	}
-
 	quota := 2
-	reQuota := regexp.MustCompile(`(\d+)\s*x?\s*(?:kali\s*)?revisi`)
-	if m := reQuota.FindStringSubmatch(lower); len(m) == 2 {
-		if q, err := strconv.Atoi(m[1]); err == nil && q >= 0 && q <= 20 {
+	if m := regexp.MustCompile(`(\d+)\s*x\s*revisi`).FindStringSubmatch(lower); len(m) == 2 {
+		if q, err := strconv.Atoi(m[1]); err == nil && q > 0 {
 			quota = q
 		}
 	}
 
-	if contractValue <= 0 {
-		reJuta := regexp.MustCompile(`rp\s*([\d.,]+)\s*(jt|juta|rb|ribu)?`)
-		if m := reJuta.FindStringSubmatch(lower); len(m) >= 2 {
-			numStr := strings.ReplaceAll(strings.ReplaceAll(m[1], ".", ""), ",", ".")
-			if f, err := strconv.ParseFloat(numStr, 64); err == nil {
-				unit := ""
-				if len(m) > 2 {
-					unit = m[2]
-				}
-				switch unit {
-				case "jt", "juta":
-					contractValue = int64(f * 1_000_000)
-				case "rb", "ribu":
-					contractValue = int64(f * 1_000)
-				default:
-					contractValue = int64(f)
-				}
+	deliverables := []string{}
+	exclusions := []string{}
+
+	// Split out "di luar scope" clause if present
+	parts := regexp.MustCompile(`(?i)di\s*luar\s*scope\s*:?|luar\s*scope\s*:?|exclude\s*:?`).Split(rawBrief, 2)
+	inPart := parts[0]
+	for _, chunk := range strings.FieldsFunc(inPart, func(r rune) bool { return r == ',' || r == ';' || r == '\n' }) {
+		c := strings.TrimSpace(chunk)
+		c = regexp.MustCompile(`(?i)^(deal\s+rp[\d.,jt]+\s*(untuk)?|untuk|termasuk|maks(imal)?\s*\d+x\s*revisi.*)$`).ReplaceAllString(c, "")
+		c = strings.TrimSpace(strings.Trim(c, "."))
+		if len(c) >= 4 && len(c) <= 64 && !strings.Contains(strings.ToLower(c), "revisi") {
+			deliverables = append(deliverables, titleFirst(c))
+		}
+	}
+	if len(parts) == 2 {
+		for _, chunk := range strings.FieldsFunc(parts[1], func(r rune) bool { return r == ',' || r == ';' || r == '\n' }) {
+			c := strings.TrimSpace(strings.Trim(chunk, "."))
+			if len(c) >= 3 && len(c) <= 64 {
+				exclusions = append(exclusions, titleFirst(c))
 			}
 		}
-		if contractValue <= 0 && hourlyRate > 0 {
-			contractValue = hourlyRate * 10
+	}
+
+	if len(deliverables) == 0 {
+		switch {
+		case strings.Contains(strings.ToLower(category), "video"):
+			deliverables = []string{"Video Compro 60s (16:9)", "Color Grading & Mixing", "Musik Bebas Royalti"}
+		case strings.Contains(strings.ToLower(category), "web"):
+			deliverables = []string{"Landing Page 5 Section", "Responsif Mobile & Desktop", "Form Kontak Email"}
+		default:
+			deliverables = []string{"3 Konsep Desain Utama", "2 Putaran Revisi Minor", "Export High-Res"}
+		}
+	}
+	if len(exclusions) == 0 {
+		switch {
+		case strings.Contains(strings.ToLower(category), "video"):
+			exclusions = []string{"Penambahan scene baru", "Format vertikal Reels/TikTok", "Voice over tambahan"}
+		case strings.Contains(strings.ToLower(category), "web"):
+			exclusions = []string{"Halaman admin dashboard", "Sistem login & register", "Payment gateway"}
+		default:
+			exclusions = []string{"Perubahan konsep total", "File cetak ukuran besar", "Penambahan aset ilustrasi baru"}
 		}
 	}
 
-	title := "Proyek " + category
-	lines := strings.Split(strings.TrimSpace(rawBrief), "\n")
-	if len(lines) > 0 && len(lines[0]) > 4 {
-		first := strings.TrimSpace(lines[0])
-		if len(first) > 64 {
-			first = first[:61] + "..."
-		}
-		title = first
+	val := contractValue
+	if val <= 0 {
+		val = 3000000
 	}
-
-	return models.ExtractedScope{
-		Title:           title,
-		Category:        category,
-		Deliverables:    []string{"Output utama sesuai kesepakatan awal pada brief"},
+	return models.ScopeExtractionResult{
+		Deliverables:    deliverables,
+		Exclusions:      exclusions,
 		RevisionQuota:   quota,
-		ExcludedItems:   []string{"Penambahan fitur/deliverable baru di luar brief", "Revisi setelah kuota habis"},
-		InitialDeadline: time.Now().AddDate(0, 0, 5).Format("2006-01-02"),
-		ContractValue:   contractValue,
-		Summary:         fmt.Sprintf("Kesepakatan %s dengan batas %dx revisi.", category, quota),
+		InitialDeadline: "2026-12-28",
+		SuggestedValue:  val,
+		Summary:         fmt.Sprintf("%d deliverable terkunci, kuota maksimal %dx revisi minor.", len(deliverables), quota),
+		Source:          "deterministic",
 	}
 }
-
-// --- Tool 2: classify_request ---
 
 type ClassificationResult struct {
-	Classification string `json:"classification"` // IN_SCOPE | GRAY_AREA | OUT_OF_SCOPE
-	Confidence     int    `json:"confidence"`
-	Reasoning      string `json:"reasoning"`
-	MatchedClause  string `json:"matched_clause"`
-	Source         string `json:"source"`
+	Classification string  `json:"classification"` // IN_SCOPE | GRAY_AREA | OUT_OF_SCOPE
+	Confidence     float64 `json:"confidence"`
+	Reasoning      string  `json:"reasoning"`
+	MatchedClause  string  `json:"matched_clause"`
+	ComplexityTier string  `json:"complexity_tier"` // minor | moderate | major
+	EstimatedHours float64 `json:"estimated_hours"`
+	Summary        string  `json:"summary"`
+	Source         string  `json:"source"`
 }
 
-func (s *Service) ClassifyRequest(ctx context.Context, proj models.Project, history []models.ClientMessage, newMessage string) (ClassificationResult, error) {
-	if s.client != nil {
-		res, err := s.classifyWithGemini(ctx, proj, history, newMessage)
-		if err == nil {
+// ClassifyAndEstimate implements Tools 2 & 3 analysis via Gemini (with deterministic fallback).
+func (s *Service) ClassifyAndEstimate(ctx context.Context, project models.Project, clientMessage string) ClassificationResult {
+	if s.HasGemini() {
+		if res, err := s.classifyGemini(ctx, project, clientMessage); err == nil {
 			res.Source = "gemini"
-			return res, nil
+			return res
 		}
-		log.Printf("gemini classify_request fallback: %v", err)
 	}
-	res := classifyFallback(proj, newMessage)
-	res.Source = "heuristic_fallback"
-	return res, nil
+	return classifyDeterministic(project, clientMessage)
 }
 
-func (s *Service) classifyWithGemini(ctx context.Context, proj models.Project, history []models.ClientMessage, newMessage string) (ClassificationResult, error) {
-	var histLines []string
-	for _, m := range history {
-		histLines = append(histLines, fmt.Sprintf("- [%s] %s", m.Sender, m.Content))
-	}
-
-	prompt := fmt.Sprintf(`Kamu adalah agen pelindung scope proyek freelancer Indonesia (Takar.in).
-Analisislah pesan klien terbaru terhadap kesepakatan awal proyek:
-- Judul: %s
-- Brief awal: %s
-- Deliverables: %v
-- Pengecualian (Exclusions): %v
-- Kuota revisi maksimal: %d
-- Kuota revisi sudah terpakai: %d
-- Histori chat sebelumnya:
-%s
-
-Pesan klien terbaru:
-"%s"
-
-Aturan klasifikasi ketat:
-1. "OUT_OF_SCOPE": jika meminta deliverable baru, hal yang masuk daftar Exclusions, atau revisi saat revisions_used >= revision_quota.
-2. "GRAY_AREA": jika permintaan ambigu/kurang jelas apakah masih perbaikan minor atau tambahan pekerjaan baru.
-3. "IN_SCOPE": jika masih termasuk revisi minor dalam deliverables dan revisions_used < revision_quota.
-
-Berikan reasoning singkat dalam Bahasa Indonesia yang merujuk ke poin kesepakatan (clause traceability).`,
-		proj.Title, proj.RawBrief, proj.Deliverables, proj.ExcludedItems,
-		proj.RevisionQuota, proj.RevisionsUsed, strings.Join(histLines, "\n"), newMessage,
-	)
-
-	schema := &genai.Schema{
-		Type: genai.TypeObject,
-		Properties: map[string]*genai.Schema{
-			"classification": {
-				Type: genai.TypeString,
-				Enum: []string{models.ClassInScope, models.ClassGrayArea, models.ClassOutOfScope},
-			},
-			"confidence":     {Type: genai.TypeInteger},
-			"reasoning":      {Type: genai.TypeString},
-			"matched_clause": {Type: genai.TypeString},
-		},
-		Required: []string{"classification", "confidence", "reasoning", "matched_clause"},
-	}
-
-	temp := float32(0.1)
-	resp, err := s.client.Models.GenerateContent(ctx, s.model, genai.Text(prompt), &genai.GenerateContentConfig{
-		Temperature:      &temp,
-		ResponseMIMEType: "application/json",
-		ResponseSchema:   schema,
+func (s *Service) classifyGemini(ctx context.Context, project models.Project, clientMessage string) (ClassificationResult, error) {
+	client, err := genai.NewClient(ctx, &genai.ClientConfig{
+		APIKey:  s.apiKey,
+		Backend: genai.BackendGeminiAPI,
 	})
 	if err != nil {
 		return ClassificationResult{}, err
 	}
+	prompt := fmt.Sprintf(`Kamu adalah Agen AI Takar.in (Scope Guardian).
+Analisis pesan klien berikut terhadap scope proyek dan jawab JSON murni tanpa markdown:
+{
+  "classification": "IN_SCOPE" | "GRAY_AREA" | "OUT_OF_SCOPE",
+  "confidence": 0.94,
+  "reasoning": "Alasan singkat dalam Bahasa Indonesia merujuk klausul scope",
+  "matched_clause": "Klausul yang terpicu",
+  "complexity_tier": "minor" | "moderate" | "major",
+  "estimated_hours": 4.0,
+  "summary": "Ringkasan 1 kalimat permintaan tambahan untuk Change Order"
+}
+JANGAN menghitung nominal rupiah; cukup tentukan complexity_tier dan estimated_hours.
 
-	var out ClassificationResult
-	if err := json.Unmarshal([]byte(resp.Text()), &out); err != nil {
+Proyek: %s (%s)
+Deliverables: %v
+Exclusions: %v
+Kuota revisi: %d / %d terpakai
+Pesan klien: "%s"`,
+		project.Title, project.Category, project.Deliverables, project.Exclusions,
+		project.RevisionsUsed, project.RevisionQuota, clientMessage)
+
+	resp, err := client.Models.GenerateContent(ctx, s.model, genai.Text(prompt), &genai.GenerateContentConfig{
+		ResponseMIMEType: "application/json",
+	})
+	if err != nil {
 		return ClassificationResult{}, err
 	}
-	if out.Confidence <= 0 || out.Confidence > 100 {
-		out.Confidence = 90
+	var out ClassificationResult
+	if err := json.Unmarshal([]byte(cleanJSON(resp.Text())), &out); err != nil {
+		return ClassificationResult{}, err
+	}
+	if out.Classification != "IN_SCOPE" && out.Classification != "GRAY_AREA" && out.Classification != "OUT_OF_SCOPE" {
+		return ClassificationResult{}, fmt.Errorf("invalid classification")
+	}
+	if out.ComplexityTier != "minor" && out.ComplexityTier != "moderate" && out.ComplexityTier != "major" {
+		out.ComplexityTier = "moderate"
+	}
+	if out.EstimatedHours <= 0 {
+		out.EstimatedHours = 4
+	}
+	if out.Confidence <= 0 || out.Confidence > 1 {
+		out.Confidence = 0.88
 	}
 	return out, nil
 }
 
-func classifyFallback(proj models.Project, msg string) ClassificationResult {
+func classifyDeterministic(project models.Project, msg string) ClassificationResult {
 	lower := strings.ToLower(msg)
-	outKeywords := []string{"tambah", "sekalian", "vertical", "vertikal", "reels", "tiktok", "scene", "admin", "login", "payment", "ubah konsep", "total", "halaman baru", "cetak", "syuting ulang"}
-	grayKeywords := []string{"mungkin", "gimana kalau", "bisa sekalian", "opsi lain", "coba lihat", "agak beda"}
+	outKeywords := []string{"reels", "tiktok", "scene baru", "syuting ulang", "admin", "login", "register", "payment", "cetak", "voice over", "halaman baru", "sekalian tambah", "fitur baru", "ubah konsep total", "ganti total", "dashboard", "mobile app"}
+	grayKeywords := []string{"konsep", "agak beda", "geser gaya", "mungkin", "kurang sreg", "ganti nuansa", "ubah arah", "revisi lagi", "bisa sekalian"}
+	inKeywords := []string{"typo", "warna", "cerah", "gelap dikit", "font", "spasi", "kecil", "minor", "copywriting", "judul", "geser posisi", "subtitle"}
 
-	for _, kw := range outKeywords {
-		if strings.Contains(lower, kw) {
-			return ClassificationResult{
-				Classification: models.ClassOutOfScope,
-				Confidence:     93,
-				Reasoning:      fmt.Sprintf("Permintaan mengandung item tambahan ('%s') di luar kesepakatan awal atau melewati kuota %dx revisi.", kw, proj.RevisionQuota),
-				MatchedClause:  fmt.Sprintf("Exclusions & batas %dx revisi (%d/%d terpakai)", proj.RevisionQuota, proj.RevisionsUsed, proj.RevisionQuota),
+	// Check explicit exclusion match first
+	for _, ex := range project.Exclusions {
+		for _, tok := range strings.Fields(strings.ToLower(ex)) {
+			if len(tok) >= 5 && strings.Contains(lower, tok) {
+				tier := "moderate"
+				hours := 4.0
+				if strings.Contains(lower, "admin") || strings.Contains(lower, "login") || strings.Contains(lower, "syuting") || strings.Contains(lower, "total") {
+					tier = "major"
+					hours = 8.0
+				}
+				return ClassificationResult{
+					Classification: "OUT_OF_SCOPE",
+					Confidence:     0.94,
+					Reasoning:      fmt.Sprintf("Melanggar daftar exclusions: \"%s\" (kuota revisi %d/%d).", ex, project.RevisionsUsed, project.RevisionQuota),
+					MatchedClause:  "Exclusion: " + ex,
+					ComplexityTier: tier,
+					EstimatedHours: hours,
+					Summary:        cleanSummary(msg),
+					Source:         "deterministic",
+				}
 			}
 		}
 	}
 
-	if proj.RevisionsUsed >= proj.RevisionQuota {
-		return ClassificationResult{
-			Classification: models.ClassOutOfScope,
-			Confidence:     92,
-			Reasoning:      fmt.Sprintf("Kuota revisi awal (%d/%d) sudah habis terpakai.", proj.RevisionsUsed, proj.RevisionQuota),
-			MatchedClause:  fmt.Sprintf("Batas kuota %dx revisi", proj.RevisionQuota),
+	for _, kw := range outKeywords {
+		if strings.Contains(lower, kw) {
+			tier := "moderate"
+			hours := 4.0
+			if strings.Contains(lower, "admin") || strings.Contains(lower, "login") || strings.Contains(lower, "syuting") || strings.Contains(lower, "payment") {
+				tier = "major"
+				hours = 8.0
+			}
+			return ClassificationResult{
+				Classification: "OUT_OF_SCOPE",
+				Confidence:     0.92,
+				Reasoning:      fmt.Sprintf("Terdeteksi permintaan tambahan di luar brief awal (kata kunci \"%s\", kuota revisi %d/%d).", kw, project.RevisionsUsed, project.RevisionQuota),
+				MatchedClause:  fmt.Sprintf("Di luar deliverables awal (%s)", kw),
+				ComplexityTier: tier,
+				EstimatedHours: hours,
+				Summary:        cleanSummary(msg),
+				Source:         "deterministic",
+			}
 		}
 	}
 
 	for _, kw := range grayKeywords {
 		if strings.Contains(lower, kw) {
 			return ClassificationResult{
-				Classification: models.ClassGrayArea,
-				Confidence:     76,
-				Reasoning:      "Permintaan berpotensi menambah beban kerja namun detail cakupannya perlu diklarifikasi dulu dengan klien.",
-				MatchedClause:  "Klarifikasi lingkup deliverables",
+				Classification: "GRAY_AREA",
+				Confidence:     0.78,
+				Reasoning:      fmt.Sprintf("Permintaan ambigu (\"%s\") — perlu konfirmasi apakah termasuk revisi minor atau perubahan arah baru.", kw),
+				MatchedClause:  "Batas revisi minor vs ubah arah",
+				ComplexityTier: "moderate",
+				EstimatedHours: 3.0,
+				Summary:        cleanSummary(msg),
+				Source:         "deterministic",
+			}
+		}
+	}
+
+	if project.RevisionsUsed >= project.RevisionQuota {
+		return ClassificationResult{
+			Classification: "OUT_OF_SCOPE",
+			Confidence:     0.89,
+			Reasoning:      fmt.Sprintf("Kuota revisi minor sudah habis (%d/%d terpakai). Permintaan tambahan otomatis masuk antrean Change Order.", project.RevisionsUsed, project.RevisionQuota),
+			MatchedClause:  fmt.Sprintf("Batas kuota %dx revisi terlampaui", project.RevisionQuota),
+			ComplexityTier: "minor",
+			EstimatedHours: 2.0,
+			Summary:        cleanSummary(msg),
+			Source:         "deterministic",
+		}
+	}
+
+	for _, kw := range inKeywords {
+		if strings.Contains(lower, kw) {
+			return ClassificationResult{
+				Classification: "IN_SCOPE",
+				Confidence:     0.95,
+				Reasoning:      fmt.Sprintf("Termasuk revisi minor dalam kesepakatan awal (kuota akan menjadi %d/%d).", project.RevisionsUsed+1, project.RevisionQuota),
+				MatchedClause:  "Revisi minor dalam kuota",
+				ComplexityTier: "minor",
+				EstimatedHours: 0.5,
+				Summary:        cleanSummary(msg),
+				Source:         "deterministic",
 			}
 		}
 	}
 
 	return ClassificationResult{
-		Classification: models.ClassInScope,
-		Confidence:     89,
-		Reasoning:      fmt.Sprintf("Permintaan masih berupa penyesuaian minor dalam scope dan kuota revisi masih tersedia (%d/%d).", proj.RevisionsUsed+1, proj.RevisionQuota),
-		MatchedClause:  fmt.Sprintf("Kuota revisi (%d/%d)", proj.RevisionsUsed, proj.RevisionQuota),
+		Classification: "IN_SCOPE",
+		Confidence:     0.85,
+		Reasoning:      fmt.Sprintf("Masih selaras dengan deliverables proyek dan kuota revisi tersisa (%d/%d).", project.RevisionsUsed, project.RevisionQuota),
+		MatchedClause:  "Dalam lingkup brief awal",
+		ComplexityTier: "minor",
+		EstimatedHours: 1.0,
+		Summary:        cleanSummary(msg),
+		Source:         "deterministic",
 	}
 }
 
-// --- Tool 3: estimate_cost ---
-
-type EstimateWorkResult struct {
-	Summary        string   `json:"summary"`
-	ComplexityTier string   `json:"complexity_tier"` // minor | moderate | major
-	EstimatedHours float64  `json:"estimated_hours"`
-	Breakdown      []string `json:"cost_breakdown"`
-	RecommendedFee int64    `json:"recommended_fee"`
-	FeeFormula     string   `json:"fee_formula"`
-	Source         string   `json:"source"`
-}
-
-func (s *Service) EstimateWork(ctx context.Context, proj models.Project, newMessage string) (EstimateWorkResult, error) {
-	var res EstimateWorkResult
-	if s.client != nil {
-		aiRes, err := s.estimateWithGemini(ctx, proj, newMessage)
-		if err == nil {
-			res = aiRes
-			res.Source = "gemini"
-		} else {
-			log.Printf("gemini estimate_cost fallback: %v", err)
-		}
+// DraftMessage returns a polite Indonesian message according to chosen tone.
+func DraftMessage(tone string, clientName, summary string, fee int64, proposedDeadline string, approvalURL string) string {
+	feeStr := store.FormatRupiah(fee)
+	dlStr := store.FormatDateIDShort(proposedDeadline)
+	linkLine := ""
+	if approvalURL != "" {
+		linkLine = "\n\nDetail & tombol persetujuan: " + approvalURL
 	}
-	if res.Summary == "" {
-		res = estimateFallback(newMessage)
-		res.Source = "heuristic_fallback"
-	}
-
-	res.ComplexityTier = normalizeTier(res.ComplexityTier)
-	if res.EstimatedHours <= 0 {
-		res.EstimatedHours = 3
-	}
-	fee, formula := CalculateFee(
-		proj.ContractValue,
-		proj.PricingMode,
-		proj.RateRules,
-		proj.HourlyRate,
-		res.ComplexityTier,
-		res.EstimatedHours,
-	)
-	res.RecommendedFee = fee
-	res.FeeFormula = formula
-	return res, nil
-}
-
-func (s *Service) estimateWithGemini(ctx context.Context, proj models.Project, newMessage string) (EstimateWorkResult, error) {
-	prompt := fmt.Sprintf(`Kamu adalah estimator pekerjaan freelancer digital Indonesia.
-Hitung bobot perubahan dan perkiraan jam kerja untuk permintaan tambahan berikut (JANGAN hitung rupiah, cukup bobot dan jam kerja):
-- Proyek: %s (%s)
-- Permintaan klien: "%s"
-
-Pilih complexity_tier:
-- "minor": perubahan kecil (~1-2 jam)
-- "moderate": tambahan fitur/scene/adaptasi format (~3-5 jam)
-- "major": perombakan total / modul besar (~6-16 jam)
-
-Tulis summary singkat (maks 12 kata) dan cost_breakdown berisi rincian langkah kerja dalam Bahasa Indonesia.`,
-		proj.Title, proj.Category, newMessage,
-	)
-
-	schema := &genai.Schema{
-		Type: genai.TypeObject,
-		Properties: map[string]*genai.Schema{
-			"summary":         {Type: genai.TypeString},
-			"complexity_tier": {Type: genai.TypeString, Enum: []string{models.TierMinor, models.TierModerate, models.TierMajor}},
-			"estimated_hours": {Type: genai.TypeNumber},
-			"cost_breakdown":  {Type: genai.TypeArray, Items: &genai.Schema{Type: genai.TypeString}},
-		},
-		Required: []string{"summary", "complexity_tier", "estimated_hours", "cost_breakdown"},
-	}
-
-	temp := float32(0.1)
-	resp, err := s.client.Models.GenerateContent(ctx, s.model, genai.Text(prompt), &genai.GenerateContentConfig{
-		Temperature:      &temp,
-		ResponseMIMEType: "application/json",
-		ResponseSchema:   schema,
-	})
-	if err != nil {
-		return EstimateWorkResult{}, err
-	}
-
-	var out EstimateWorkResult
-	if err := json.Unmarshal([]byte(resp.Text()), &out); err != nil {
-		return EstimateWorkResult{}, err
-	}
-	return out, nil
-}
-
-func estimateFallback(msg string) EstimateWorkResult {
-	lower := strings.ToLower(msg)
-	tier := models.TierModerate
-	hours := 4.0
-	breakdown := []string{"Persiapan aset & penyesuaian struktur kerja (2 jam)", "Eksekusi tambahan permintaan & quality check (2 jam)"}
-
-	if strings.Contains(lower, "total") || strings.Contains(lower, "admin") || strings.Contains(lower, "login") || strings.Contains(lower, "ulang") {
-		tier = models.TierMajor
-		hours = 8.0
-		breakdown = []string{"Perancangan modul/konsep baru (3 jam)", "Implementasi inti & integrasi (4 jam)", "Pengujian akhir (1 jam)"}
-	} else if strings.Contains(lower, "warna") || strings.Contains(lower, "teks") || strings.Contains(lower, "font") {
-		tier = models.TierMinor
-		hours = 1.5
-		breakdown = []string{"Penyesuaian detail & ekspor ulang file final (1.5 jam)"}
-	}
-
-	summary := strings.TrimSpace(msg)
-	if len(summary) > 72 {
-		summary = summary[:69] + "..."
-	}
-	return EstimateWorkResult{
-		Summary:        summary,
-		ComplexityTier: tier,
-		EstimatedHours: hours,
-		Breakdown:      breakdown,
+	switch tone {
+	case "neutral":
+		return fmt.Sprintf("Halo %s, menindaklanjuti permintaan tambahan (%s), item tersebut berada di luar scope kesepakatan awal. Estimasi biaya tambahan sebesar %s dengan penyesuaian deadline ke %s.%s", clientName, summary, feeStr, dlStr, linkLine)
+	case "firm":
+		return fmt.Sprintf("Halo %s, sesuai kesepakatan awal kami, permintaan \"%s\" masuk kategori pekerjaan tambahan (Change Order) di luar kontrak. Biaya tambahan %s dan deadline baru %s perlu disetujui sebelum pengerjaan dimulai.%s", clientName, summary, feeStr, dlStr, linkLine)
+	default: // warm
+		return fmt.Sprintf("Halo %s, terima kasih masukannya! Untuk tambahan \"%s\" ini di luar scope/kuota revisi awal ya. Biar tetap rapi & enak, estimasinya %s dengan target selesai %s.%s", clientName, summary, feeStr, dlStr, linkLine)
 	}
 }
 
-// --- Tool 6 & 7 Helpers: Approval Link, WhatsApp URL & Reminders ---
-
-func GenerateToken() (string, error) {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b), nil
+func DraftWaivedMessage(clientName, summary string) string {
+	return fmt.Sprintf("Halo %s, khusus untuk \"%s\" kali ini saya bantu gratiskan sebagai bonus menjaga kerja sama kita ya. Untuk tambahan di luar scope berikutnya akan kita catat melalui Change Order agar jadwal tetap terkendali.", clientName, summary)
 }
 
-func BuildDocumentNumber(changeOrderID int64, now time.Time) string {
-	return fmt.Sprintf("CO-%d-%03d", now.Year(), changeOrderID)
+func DraftClarifyMessage(clientName, summary string) string {
+	return fmt.Sprintf("Halo %s, boleh bantu pastikan sedikit detail terkait \"%s\"? Apakah ini revisi minor pada aset yang sudah ada, atau butuh konsep/output baru? Supaya saya bisa pastikan apakah masuk kuota atau perlu estimasi tambahan.", clientName, summary)
 }
 
-func BuildWhatsAppURL(clientPhone, draftedMessage, approvalURL string) string {
-	phone := normalizeDigits(clientPhone)
-	text := strings.TrimSpace(draftedMessage)
-	if approvalURL != "" && !strings.Contains(text, approvalURL) {
-		text = text + "\n\nLink persetujuan Change Order:\n" + approvalURL
-	}
-	q := url.QueryEscape(text)
-	if phone == "" {
-		return "https://wa.me/?text=" + q
-	}
-	return "https://wa.me/" + phone + "?text=" + q
+// GenerateApprovalToken creates an unguessable approval token for /approve/:token.
+func GenerateApprovalToken() string {
+	b := make([]byte, 6)
+	_, _ = rand.Read(b)
+	return "tk_" + hex.EncodeToString(b)
 }
 
-func BuildReminders(changeOrderID int64, proj models.Project, fee int64, docNumber, approvalURL string, now time.Time) []models.Reminder {
-	feeStr := FormatIDR(fee)
+// BuildReminders implements Tool 7: schedule_reminder (H+1, H+3, H+7).
+func BuildReminders(docNumber, clientName, proposedDeadline string, fee int64) []models.Reminder {
+	now := time.Now()
+	feeStr := store.FormatRupiah(fee)
+	dlStr := store.FormatDateIDShort(proposedDeadline)
 	return []models.Reminder{
 		{
-			ChangeOrderID: changeOrderID,
-			ScheduledFor:  now.AddDate(0, 0, 1),
-			DraftMessage:  fmt.Sprintf("Halo %s, izin mengingatkan kembali untuk persetujuan/pembayaran Change Order %s (%s) proyek %s ya. Link: %s", proj.ClientName, docNumber, feeStr, proj.Title, approvalURL),
-			Status:        "scheduled",
+			Label:        "H+1",
+			ScheduledFor: now.Add(24 * time.Hour),
+			DraftMessage: fmt.Sprintf("Halo %s, sekadar follow-up tautan persetujuan Change Order %s (%s) ya.", clientName, docNumber, feeStr),
+			Status:       "scheduled",
 		},
 		{
-			ChangeOrderID: changeOrderID,
-			ScheduledFor:  now.AddDate(0, 0, 3),
-			DraftMessage:  fmt.Sprintf("Halo %s, follow up H+3 untuk dokumen %s (%s) agar pengerjaan tambahan %s bisa tetap sesuai jadwal. Terima kasih!", proj.ClientName, docNumber, feeStr, proj.Title),
-			Status:        "scheduled",
+			Label:        "H+3",
+			ScheduledFor: now.Add(72 * time.Hour),
+			DraftMessage: fmt.Sprintf("Pengingat deadline %s & DP 50%% untuk Change Order %s.", dlStr, docNumber),
+			Status:       "scheduled",
 		},
 		{
-			ChangeOrderID: changeOrderID,
-			ScheduledFor:  now.AddDate(0, 0, 7),
-			DraftMessage:  fmt.Sprintf("Halo %s, pengingat H+7 untuk penyelesaian Change Order %s (%s) proyek %s. Mohon konfirmasinya jika sudah diproses ya. Terima kasih!", proj.ClientName, docNumber, feeStr, proj.Title),
-			Status:        "scheduled",
+			Label:        "H+7",
+			ScheduledFor: now.Add(168 * time.Hour),
+			DraftMessage: fmt.Sprintf("Konfirmasi final pembayaran & arsip dokumen %s.", docNumber),
+			Status:       "scheduled",
 		},
 	}
 }
 
-func normalizeDigits(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		if r >= '0' && r <= '9' {
-			b.WriteRune(r)
-		}
+func cleanJSON(s string) string {
+	s = strings.TrimSpace(s)
+	s = strings.TrimPrefix(s, "```json")
+	s = strings.TrimPrefix(s, "```")
+	s = strings.TrimSuffix(s, "```")
+	return strings.TrimSpace(s)
+}
+
+func cleanSummary(msg string) string {
+	s := strings.TrimSpace(strings.Trim(msg, "\"'"))
+	if len(s) > 120 {
+		s = s[:117] + "..."
 	}
-	out := b.String()
-	if strings.HasPrefix(out, "0") {
-		out = "62" + out[1:]
+	return s
+}
+
+func titleFirst(s string) string {
+	if s == "" {
+		return s
 	}
-	return out
+	return strings.ToUpper(s[:1]) + s[1:]
 }

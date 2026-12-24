@@ -6,36 +6,32 @@ import (
 )
 
 type Config struct {
-	Port                string
-	DatabaseURL         string   // kosong = jalan tanpa DB (health: db "disabled")
-	FrontendOrigins     []string // origin yang boleh akses API (CORS), dipisah koma
-	AppBaseURL          string   // URL publik frontend untuk tautan /approve/:token
-	GeminiAPIKey        string
-	GeminiModel         string
-	WhatsAppVerifyToken string // opsional: verifikasi webhook Meta Cloud API
-	WhatsAppAppSecret   string // opsional: verifikasi X-Hub-Signature-256
-	R2AccountID         string
-	R2Bucket            string
-	R2AccessKeyID       string
-	R2SecretAccessKey   string
-	R2PublicURL         string
+	Port               string
+	DatabaseURL        string   // kosong = mode demo in-memory (health: db "disabled")
+	FrontendOrigins    []string // origin CORS, dipisah koma
+	FrontendPublicURL  string   // base URL untuk link /approve/:token
+	GeminiAPIKey       string
+	GeminiModel        string
+	GoogleCalendarKey  string // optional OAuth access token untuk Google Calendar API v3
+	GoogleCalendarID   string // default "primary"
+	WAVerifyToken      string // opsional: verifikasi webhook Meta WA Cloud API
+	WAAppSecret        string // opsional: HMAC X-Hub-Signature-256
 }
 
 func Load() Config {
+	origins := splitCSV(getenv("FRONTEND_ORIGIN", "http://localhost:5173"))
+	publicURL := getenv("FRONTEND_PUBLIC_URL", origins[0])
 	return Config{
-		Port:                getenv("PORT", "8080"),
-		DatabaseURL:         os.Getenv("DATABASE_URL"),
-		FrontendOrigins:     splitCSV(getenv("FRONTEND_ORIGIN", "http://localhost:5173")),
-		AppBaseURL:          strings.TrimRight(getenv("APP_BASE_URL", "http://localhost:5173"), "/"),
-		GeminiAPIKey:        os.Getenv("GEMINI_API_KEY"),
-		GeminiModel:         getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-		WhatsAppVerifyToken: os.Getenv("WHATSAPP_VERIFY_TOKEN"),
-		WhatsAppAppSecret:   os.Getenv("WHATSAPP_APP_SECRET"),
-		R2AccountID:         os.Getenv("R2_ACCOUNT_ID"),
-		R2Bucket:            getenv("R2_BUCKET", "takarin-assets"),
-		R2AccessKeyID:       os.Getenv("R2_ACCESS_KEY_ID"),
-		R2SecretAccessKey:   os.Getenv("R2_SECRET_ACCESS_KEY"),
-		R2PublicURL:         strings.TrimRight(getenv("R2_PUBLIC_URL", "https://takarin-assets.reycannavaro.dev"), "/"),
+		Port:              getenv("PORT", "8080"),
+		DatabaseURL:       os.Getenv("DATABASE_URL"),
+		FrontendOrigins:   origins,
+		FrontendPublicURL: strings.TrimRight(publicURL, "/"),
+		GeminiAPIKey:      os.Getenv("GEMINI_API_KEY"),
+		GeminiModel:       getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+		GoogleCalendarKey: os.Getenv("GOOGLE_CALENDAR_ACCESS_TOKEN"),
+		GoogleCalendarID:  getenv("GOOGLE_CALENDAR_ID", "primary"),
+		WAVerifyToken:     os.Getenv("WA_WEBHOOK_VERIFY_TOKEN"),
+		WAAppSecret:       os.Getenv("WA_APP_SECRET"),
 	}
 }
 
@@ -52,6 +48,9 @@ func splitCSV(s string) []string {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}
+	}
+	if len(out) == 0 {
+		return []string{"http://localhost:5173"}
 	}
 	return out
 }
