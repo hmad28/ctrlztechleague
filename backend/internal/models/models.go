@@ -143,8 +143,23 @@ type WorkspaceSettings struct {
 	Timezone                string `json:"timezone"`
 	DefaultPaymentTerms     string `json:"default_payment_terms"`
 	AvatarURL               string `json:"avatar_url"`
+	AvatarKey               string `json:"-"`
 	StudioLogoURL           string `json:"studio_logo_url"`
+	StudioLogoKey           string `json:"-"`
 	GoogleCalendarConnected bool   `json:"google_calendar_connected"`
+}
+
+type MediaAsset struct {
+	ID           int64     `json:"id"`
+	Bucket       string    `json:"bucket"`
+	ObjectKey    string    `json:"object_key"`
+	PublicURL    string    `json:"public_url"`
+	Folder       string    `json:"folder"`
+	OriginalName string    `json:"original_name"`
+	ContentType  string    `json:"content_type"`
+	SizeBytes    int64     `json:"size_bytes"`
+	ProjectID    *int64    `json:"project_id,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 type User struct {

@@ -115,6 +115,17 @@ func TestEndToEndApprovalAndPDF(t *testing.T) {
 	}
 }
 
+func TestDocsAndStatusEndpoints(t *testing.T) {
+	app := New(nil, []string{"http://localhost:5173"})
+
+	for _, path := range []string{"/", "/docs", "/docs/openapi.json", "/docs/schema", "/docs/endpoints", "/api/status"} {
+		resp, err := app.Test(httptest.NewRequest("GET", path, nil))
+		if err != nil || resp.StatusCode != 200 {
+			t.Fatalf("GET %s failed: err=%v status=%d", path, err, resp.StatusCode)
+		}
+	}
+}
+
 func itoa(n int64) string {
 	b, _ := json.Marshal(n)
 	return string(b)

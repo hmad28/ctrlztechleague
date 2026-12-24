@@ -186,7 +186,6 @@ func BuildDemoSeed() SeedBundle {
 	}
 
 	messages := []models.ClientMessage{
-		// Project 1: Video Editor
 		{
 			ID:             1,
 			ProjectID:      1,
@@ -207,7 +206,6 @@ func BuildDemoSeed() SeedBundle {
 			Reasoning:      "Melanggar batas 2x revisi minor dan termasuk daftar exclusions: 'Penambahan scene baru' serta 'Format vertikal Reels/TikTok'.",
 			CreatedAt:      t0.Add(-30 * time.Minute),
 		},
-		// Project 2: Web Developer
 		{
 			ID:             3,
 			ProjectID:      2,
@@ -228,7 +226,6 @@ func BuildDemoSeed() SeedBundle {
 			Reasoning:      "Permintaan fitur baru di luar brief landing page 5 section (exclusions: halaman admin & sistem login).",
 			CreatedAt:      t0.Add(-2 * time.Hour),
 		},
-		// Project 3: Desainer Grafis
 		{
 			ID:             5,
 			ProjectID:      3,
@@ -353,7 +350,6 @@ func BuildDemoSeed() SeedBundle {
 			Output:   map[string]any{"status": "Tahan kirim hingga kamu Setuju", "waiting_human": true},
 			Status:   "waiting_approval", Duration: 0, CreatedAt: t0.Add(-26 * time.Minute),
 		},
-		// Project 2 traces
 		{
 			ID: 5, ProjectID: 2, MessageID: i64Ptr(4), StepOrder: 1,
 			ToolName: "classify_request",
@@ -382,7 +378,6 @@ func BuildDemoSeed() SeedBundle {
 			Output:   map[string]any{"status": "Tahan kirim hingga kamu Setuju", "waiting_human": true},
 			Status:   "waiting_approval", Duration: 0, CreatedAt: t0.Add(-92 * time.Minute),
 		},
-		// Project 3 traces
 		{
 			ID: 9, ProjectID: 3, MessageID: i64Ptr(5), StepOrder: 1,
 			ToolName: "classify_request",

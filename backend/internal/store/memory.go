@@ -22,6 +22,7 @@ type MemoryStore struct {
 	reminders     []models.Reminder
 	calendarSlots []models.CalendarSlot
 	notifications []models.Notification
+	mediaAssets   []models.MediaAsset
 	settings      models.WorkspaceSettings
 	users         []userRecord
 	nextID        map[string]int64
@@ -54,6 +55,7 @@ func NewMemoryStore() *MemoryStore {
 			"reminder":     100,
 			"slot":         10,
 			"notification": 50,
+			"media_asset":  1,
 			"user":         10,
 		},
 	}
@@ -654,6 +656,43 @@ func (m *MemoryStore) GetDemoUser(_ context.Context) (models.User, error) {
 		}
 	}
 	return models.User{}, ErrNotFound
+}
+
+func (m *MemoryStore) CreateMediaAsset(_ context.Context, a models.MediaAsset) (models.MediaAsset, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	a.ID = m.alloc("media_asset")
+	a.CreatedAt = time.Now()
+	m.mediaAssets = append(m.mediaAssets, a)
+	return a, nil
+}
+
+func (m *MemoryStore) ListMediaAssets(_ context.Context, projectID *int64, folder string) ([]models.MediaAsset, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	out := []models.MediaAsset{}
+	for _, a := range m.mediaAssets {
+		if projectID != nil && (a.ProjectID == nil || *a.ProjectID != *projectID) {
+			continue
+		}
+		if folder != "" && a.Folder != folder {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out, nil
+}
+
+func (m *MemoryStore) DeleteMediaAsset(_ context.Context, id int64) (models.MediaAsset, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, a := range m.mediaAssets {
+		if a.ID == id {
+			m.mediaAssets = append(m.mediaAssets[:i], m.mediaAssets[i+1:]...)
+			return a, nil
+		}
+	}
+	return models.MediaAsset{}, ErrNotFound
 }
 
 func slugify(s string) string {

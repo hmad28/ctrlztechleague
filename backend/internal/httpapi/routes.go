@@ -20,16 +20,18 @@ import (
 	"github.com/hmad28/ctrlztechleague/backend/internal/config"
 	"github.com/hmad28/ctrlztechleague/backend/internal/models"
 	"github.com/hmad28/ctrlztechleague/backend/internal/pdf"
+	"github.com/hmad28/ctrlztechleague/backend/internal/storage"
 	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Server struct {
-	pool  *pgxpool.Pool
-	repo  store.Repository
-	agent *agent.Service
-	cfg   config.Config
+	pool    *pgxpool.Pool
+	repo    store.Repository
+	agent   *agent.Service
+	storage *storage.R2Client
+	cfg     config.Config
 }
 
 // New preserves backwards compatibility with simple health tests.
@@ -38,7 +40,7 @@ func New(pool *pgxpool.Pool, allowOrigins []string) *fiber.App {
 		Port:              "8080",
 		FrontendOrigins:   allowOrigins,
 		FrontendPublicURL: firstOrDefault(allowOrigins, "http://localhost:5173"),
-		GeminiModel:       "gemini-2.5-flash",
+		GeminiModel:       "gemini-3.5-flash-lite",
 	}
 	var repo store.Repository
 	if pool != nil {
@@ -49,15 +51,16 @@ func New(pool *pgxpool.Pool, allowOrigins []string) *fiber.App {
 	if repo == nil {
 		repo = store.NewMemoryStore()
 	}
-	return NewWithDeps(pool, repo, agent.NewService("", cfg.GeminiModel), cfg)
+	return NewWithDeps(pool, repo, agent.NewService("", cfg.GeminiModel), nil, cfg)
 }
 
-func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Service, cfg config.Config) *fiber.App {
+func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Service, storageClient *storage.R2Client, cfg config.Config) *fiber.App {
 	s := &Server{
-		pool:  pool,
-		repo:  repo,
-		agent: agentSvc,
-		cfg:   cfg,
+		pool:    pool,
+		repo:    repo,
+		agent:   agentSvc,
+		storage: storageClient,
+		cfg:     cfg,
 	}
 
 	app := fiber.New()
@@ -67,9 +70,15 @@ func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Serv
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 	}))
 
+	app.Get("/", s.rootIndex)
+	app.Get("/docs", s.docsPage)
+	app.Get("/docs/openapi.json", s.openAPISpec)
+	app.Get("/docs/schema", s.schemaPage)
+	app.Get("/docs/endpoints", s.endpointsIndex)
+
 	api := app.Group("/api")
 
-	// Health (exact keys preserved for compatibility)
+	// Preserve exact /api/health keys for infrastructure health checks.
 	api.Get("/health", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"status": "ok",
@@ -87,15 +96,12 @@ func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Serv
 		})
 	})
 
-	// Auth (lightweight demo + account creation)
 	api.Post("/auth/demo", s.handleAuthDemo)
 	api.Post("/auth/login", s.handleAuthLogin)
 	api.Post("/auth/register", s.handleAuthRegister)
 
-	// Dashboard summary
 	api.Get("/dashboard", s.handleDashboard)
 
-	// Projects
 	api.Get("/projects", s.handleListProjects)
 	api.Post("/projects/extract-scope", s.handleExtractScope)
 	api.Post("/projects", s.handleCreateProject)
@@ -104,38 +110,37 @@ func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Serv
 	api.Post("/projects/:id/messages", s.handlePostMessage)
 	api.Post("/projects/:id/rerun-trace", s.handleRerunTrace)
 
-	// Change Orders & Approval Gate
 	api.Post("/change-orders/:id/decision", s.handleChangeOrderDecision)
 	api.Get("/change-orders/:id/pdf", s.handleChangeOrderPDF)
 	api.Put("/reminders/:id", s.handleUpdateReminder)
 
-	// Public client approval (no login required, isolated scope)
+	// Public client approval endpoints are intentionally unauthenticated and scoped to a single token.
 	api.Get("/public/approve/:token", s.handleGetPublicApproval)
 	api.Post("/public/approve/:token", s.handlePostPublicApproval)
 	api.Get("/public/approve/:token/pdf", s.handlePublicApprovalPDF)
 
-	// Rate Cards
 	api.Get("/rate-cards", s.handleListRateCards)
 	api.Post("/rate-cards", s.handleCreateRateCard)
 	api.Post("/rate-cards/reset", s.handleResetRateCards)
 	api.Put("/rate-cards/:id", s.handleUpdateRateCard)
 	api.Delete("/rate-cards/:id", s.handleDeleteRateCard)
 
-	// Calendar Slots (fallback demo schedule / GCal view)
 	api.Get("/calendar/slots", s.handleListCalendarSlots)
 	api.Post("/calendar/slots", s.handleCreateCalendarSlot)
 	api.Delete("/calendar/slots/:id", s.handleDeleteCalendarSlot)
 
-	// Notifications
 	api.Get("/notifications", s.handleListNotifications)
 	api.Post("/notifications/read-all", s.handleReadAllNotifications)
 	api.Post("/notifications/:id/read", s.handleReadNotification)
 
-	// Settings
 	api.Get("/settings", s.handleGetSettings)
 	api.Put("/settings", s.handleUpdateSettings)
 
-	// Meta WhatsApp Cloud API webhook (Stretch)
+	api.Post("/uploads/profile", s.uploadProfileMedia)
+	api.Post("/projects/:id/attachments", s.uploadProjectAttachment)
+	api.Get("/media", s.listMediaAssets)
+	api.Delete("/media/:id", s.deleteMediaAsset)
+
 	api.Get("/webhooks/whatsapp", s.handleWAVerify)
 	api.Post("/webhooks/whatsapp", s.handleWAInbound)
 
@@ -441,7 +446,6 @@ func (s *Server) handlePostMessage(c fiber.Ctx) error {
 
 	var newTraces []models.AgentTrace
 
-	// Step 1: classify_request
 	tr1, _ := s.repo.CreateTrace(c.Context(), models.AgentTrace{
 		ProjectID: proj.ID,
 		MessageID: &msg.ID,
@@ -468,7 +472,7 @@ func (s *Server) handlePostMessage(c fiber.Ctx) error {
 	if analysis.Classification == "IN_SCOPE" {
 		_, _ = s.repo.IncrementRevisionUsed(c.Context(), proj.ID)
 	} else {
-		// Step 2: estimate_cost (deterministic calculation from Rate Card)
+		// Fee calculation stays deterministic from the rate card instead of trusting LLM arithmetic.
 		fee, breakdown := store.CalculateFee(proj.ContractValue, proj.PricingMode, proj.RateRules, analysis.ComplexityTier, analysis.EstimatedHours)
 		tr2, _ := s.repo.CreateTrace(c.Context(), models.AgentTrace{
 			ProjectID: proj.ID,
@@ -491,7 +495,6 @@ func (s *Server) handlePostMessage(c fiber.Ctx) error {
 		})
 		newTraces = append(newTraces, tr2)
 
-		// Step 3: read_calendar (Google Calendar API v3 with synthetic fallback)
 		slots, _ := s.repo.ListCalendarSlots(c.Context())
 		calRes := calendar.ReadCalendar(c.Context(), s.cfg.GoogleCalendarKey, s.cfg.GoogleCalendarID, slots, proj.InitialDeadline, analysis.EstimatedHours)
 		tr3, _ := s.repo.CreateTrace(c.Context(), models.AgentTrace{
@@ -537,7 +540,7 @@ func (s *Server) handlePostMessage(c fiber.Ctx) error {
 			pendingCO = &co
 		}
 
-		// Step 4: approval_gate (hard stop before any external action)
+		// Hard stop: change orders are never dispatched before human approval.
 		docNo := ""
 		if pendingCO != nil {
 			docNo = pendingCO.DocumentNumber
@@ -669,7 +672,7 @@ func (s *Server) handleChangeOrderDecision(c fiber.Ctx) error {
 		}
 		co = updated
 
-		// Tool 5: generate_change_order_pdf (on-demand endpoint registered)
+		// PDF is generated on demand when downloaded, not persisted at approval time.
 		tr5, _ := s.repo.CreateTrace(c.Context(), models.AgentTrace{
 			ProjectID: co.ProjectID,
 			MessageID: co.SourceMessageID,
@@ -680,7 +683,6 @@ func (s *Server) handleChangeOrderDecision(c fiber.Ctx) error {
 			Status:    "done",
 			Duration:  140,
 		})
-		// Tool 6: create_approval_link
 		tr6, _ := s.repo.CreateTrace(c.Context(), models.AgentTrace{
 			ProjectID: co.ProjectID,
 			MessageID: co.SourceMessageID,
@@ -691,7 +693,6 @@ func (s *Server) handleChangeOrderDecision(c fiber.Ctx) error {
 			Status:    "done",
 			Duration:  45,
 		})
-		// Tool 7: schedule_reminder (H+1, H+3, H+7)
 		rems := agent.BuildReminders(co.DocumentNumber, detail.Project.ClientName, co.ProposedDeadline, co.AdditionalFee)
 		savedRems, _ := s.repo.ReplaceReminders(c.Context(), co.ID, rems)
 		co.Reminders = savedRems

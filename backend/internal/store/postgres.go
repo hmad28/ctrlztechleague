@@ -35,21 +35,18 @@ func (p *PostgresStore) seedIfEmpty(ctx context.Context) error {
 	}
 	seed := BuildDemoSeed()
 
-	// Seed default workspace settings
 	_, _ = p.pool.Exec(ctx, `
 		INSERT INTO workspace_settings (id, full_name, studio_name, email, whatsapp_business, timezone, default_payment_terms, google_calendar_connected)
 		VALUES (1, $1, $2, $3, $4, $5, $6, false)
 		ON CONFLICT (id) DO NOTHING
 	`, seed.Settings.FullName, seed.Settings.StudioName, seed.Settings.Email, seed.Settings.WhatsAppBusiness, seed.Settings.Timezone, seed.Settings.DefaultPaymentTerms)
 
-	// Seed demo user
 	_, _ = p.pool.Exec(ctx, `
 		INSERT INTO users (full_name, studio_name, email, password_hash, is_demo)
 		VALUES ($1, $2, $3, 'demo', true)
 		ON CONFLICT (email) DO NOTHING
 	`, seed.DemoUser.FullName, seed.DemoUser.StudioName, seed.DemoUser.Email)
 
-	// Seed default rate cards
 	var rcCount int
 	if err := p.pool.QueryRow(ctx, `SELECT COUNT(*) FROM rate_cards`).Scan(&rcCount); err == nil && rcCount == 0 {
 		for _, rc := range seed.RateCards {
@@ -61,7 +58,6 @@ func (p *PostgresStore) seedIfEmpty(ctx context.Context) error {
 		}
 	}
 
-	// Seed calendar slots
 	var slotCount int
 	if err := p.pool.QueryRow(ctx, `SELECT COUNT(*) FROM calendar_slots`).Scan(&slotCount); err == nil && slotCount == 0 {
 		for _, s := range seed.CalendarSlots {
@@ -73,10 +69,19 @@ func (p *PostgresStore) seedIfEmpty(ctx context.Context) error {
 	}
 
 	if count > 0 {
+		// Upgrade path from 003: backfill notifications/projects if notifications table is empty.
+		var notifCount int
+		if err := p.pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications`).Scan(&notifCount); err == nil && notifCount == 0 {
+			for _, n := range seed.Notifications {
+				_, _ = p.pool.Exec(ctx, `
+					INSERT INTO notifications (project_id, title, body, kind, action_label, action_href, is_read, created_at)
+					VALUES ((SELECT id FROM projects ORDER BY id ASC LIMIT 1), $1, $2, $3, $4, $5, $6, $7)
+				`, n.Title, n.Body, n.Kind, n.ActionLabel, n.ActionHref, n.IsRead, n.CreatedAt)
+			}
+		}
 		return nil
 	}
 
-	// Fetch inserted rate card IDs in order
 	rcMap := map[int64]int64{}
 	rows, err := p.pool.Query(ctx, `SELECT id, service_name FROM rate_cards ORDER BY id ASC`)
 	if err == nil {
@@ -348,7 +353,6 @@ func (p *PostgresStore) GetProject(ctx context.Context, idOrSlug string) (models
 		Traces:       []models.AgentTrace{},
 	}
 
-	// Messages
 	mRows, err := p.pool.Query(ctx, `
 		SELECT id, project_id, sender, channel, content, classification, COALESCE(reasoning,''), external_msg_id, created_at
 		FROM client_messages WHERE project_id = $1 ORDER BY created_at ASC, id ASC
@@ -363,7 +367,6 @@ func (p *PostgresStore) GetProject(ctx context.Context, idOrSlug string) (models
 		}
 	}
 
-	// Change Orders
 	cRows, err := p.pool.Query(ctx, `
 		SELECT id, project_id, source_message_id, COALESCE(document_number,''), summary, COALESCE(complexity_tier,'moderate'),
 		       COALESCE(estimated_hours,0), COALESCE(additional_fee,0), COALESCE(to_char(proposed_deadline,'YYYY-MM-DD'),''),
@@ -386,7 +389,6 @@ func (p *PostgresStore) GetProject(ctx context.Context, idOrSlug string) (models
 		}
 	}
 
-	// Traces
 	tRows, err := p.pool.Query(ctx, `
 		SELECT id, project_id, message_id, step_order, tool_name, COALESCE(input_json,'{}'::jsonb), COALESCE(output_json,'{}'::jsonb),
 		       status, COALESCE(duration_ms,0), created_at
@@ -814,10 +816,10 @@ func (p *PostgresStore) GetSettings(ctx context.Context) (models.WorkspaceSettin
 	var s models.WorkspaceSettings
 	err := p.pool.QueryRow(ctx, `
 		SELECT full_name, studio_name, email, whatsapp_business, timezone, default_payment_terms,
-		       COALESCE(avatar_url,''), COALESCE(studio_logo_url,''), google_calendar_connected
+		       COALESCE(avatar_url,''), COALESCE(avatar_key,''), COALESCE(studio_logo_url,''), COALESCE(studio_logo_key,''), google_calendar_connected
 		FROM workspace_settings WHERE id = 1
 	`).Scan(&s.FullName, &s.StudioName, &s.Email, &s.WhatsAppBusiness, &s.Timezone, &s.DefaultPaymentTerms,
-		&s.AvatarURL, &s.StudioLogoURL, &s.GoogleCalendarConnected)
+		&s.AvatarURL, &s.AvatarKey, &s.StudioLogoURL, &s.StudioLogoKey, &s.GoogleCalendarConnected)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return DefaultSettings(), nil
 	}
@@ -826,8 +828,8 @@ func (p *PostgresStore) GetSettings(ctx context.Context) (models.WorkspaceSettin
 
 func (p *PostgresStore) UpdateSettings(ctx context.Context, s models.WorkspaceSettings) (models.WorkspaceSettings, error) {
 	_, err := p.pool.Exec(ctx, `
-		INSERT INTO workspace_settings (id, full_name, studio_name, email, whatsapp_business, timezone, default_payment_terms, avatar_url, studio_logo_url, google_calendar_connected, updated_at)
-		VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, now())
+		INSERT INTO workspace_settings (id, full_name, studio_name, email, whatsapp_business, timezone, default_payment_terms, avatar_url, avatar_key, studio_logo_url, studio_logo_key, google_calendar_connected, updated_at)
+		VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
 		ON CONFLICT (id) DO UPDATE SET
 			full_name = EXCLUDED.full_name,
 			studio_name = EXCLUDED.studio_name,
@@ -836,10 +838,12 @@ func (p *PostgresStore) UpdateSettings(ctx context.Context, s models.WorkspaceSe
 			timezone = EXCLUDED.timezone,
 			default_payment_terms = EXCLUDED.default_payment_terms,
 			avatar_url = EXCLUDED.avatar_url,
+			avatar_key = COALESCE(NULLIF(EXCLUDED.avatar_key, ''), workspace_settings.avatar_key),
 			studio_logo_url = EXCLUDED.studio_logo_url,
+			studio_logo_key = COALESCE(NULLIF(EXCLUDED.studio_logo_key, ''), workspace_settings.studio_logo_key),
 			google_calendar_connected = EXCLUDED.google_calendar_connected,
 			updated_at = now()
-	`, s.FullName, s.StudioName, s.Email, s.WhatsAppBusiness, s.Timezone, s.DefaultPaymentTerms, s.AvatarURL, s.StudioLogoURL, s.GoogleCalendarConnected)
+	`, s.FullName, s.StudioName, s.Email, s.WhatsAppBusiness, s.Timezone, s.DefaultPaymentTerms, s.AvatarURL, s.AvatarKey, s.StudioLogoURL, s.StudioLogoKey, s.GoogleCalendarConnected)
 	return s, err
 }
 
@@ -876,4 +880,47 @@ func (p *PostgresStore) GetDemoUser(ctx context.Context) (models.User, error) {
 		return BuildDemoSeed().DemoUser, nil
 	}
 	return u, err
+}
+
+func (p *PostgresStore) CreateMediaAsset(ctx context.Context, a models.MediaAsset) (models.MediaAsset, error) {
+	err := p.pool.QueryRow(ctx, `
+		INSERT INTO media_assets (bucket, object_key, public_url, folder, original_name, content_type, size_bytes, project_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+		RETURNING id, created_at
+	`, a.Bucket, a.ObjectKey, a.PublicURL, a.Folder, a.OriginalName, a.ContentType, a.SizeBytes, a.ProjectID).Scan(&a.ID, &a.CreatedAt)
+	return a, err
+}
+
+func (p *PostgresStore) ListMediaAssets(ctx context.Context, projectID *int64, folder string) ([]models.MediaAsset, error) {
+	rows, err := p.pool.Query(ctx, `
+		SELECT id, bucket, object_key, public_url, folder, original_name, content_type, size_bytes, project_id, created_at
+		FROM media_assets
+		WHERE ($1::bigint IS NULL OR project_id = $1)
+		  AND ($2 = '' OR folder = $2)
+		ORDER BY created_at DESC, id DESC
+	`, projectID, folder)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []models.MediaAsset{}
+	for rows.Next() {
+		var a models.MediaAsset
+		if rows.Scan(&a.ID, &a.Bucket, &a.ObjectKey, &a.PublicURL, &a.Folder, &a.OriginalName, &a.ContentType, &a.SizeBytes, &a.ProjectID, &a.CreatedAt) == nil {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+func (p *PostgresStore) DeleteMediaAsset(ctx context.Context, id int64) (models.MediaAsset, error) {
+	var a models.MediaAsset
+	err := p.pool.QueryRow(ctx, `
+		DELETE FROM media_assets WHERE id = $1
+		RETURNING id, bucket, object_key, public_url, folder, original_name, content_type, size_bytes, project_id, created_at
+	`, id).Scan(&a.ID, &a.Bucket, &a.ObjectKey, &a.PublicURL, &a.Folder, &a.OriginalName, &a.ContentType, &a.SizeBytes, &a.ProjectID, &a.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return models.MediaAsset{}, ErrNotFound
+	}
+	return a, err
 }
