@@ -1,22 +1,16 @@
-# Frontend — SvelteKit 3 + Tailwind CSS 4
+# Frontend — SvelteKit + Tailwind CSS
 
-```sh
-cd frontend
+Stack terkunci: **SvelteKit 3 (Svelte 5 + TypeScript) + Tailwind CSS v4 + `@sveltejs/adapter-cloudflare`** (lihat [docs/architecture.md](../docs/architecture.md) dan [docs/ui-pages.md](../docs/ui-pages.md)).
+
+## Development Lokal
+```bash
+cp .env.example .env
+# PUBLIC_API_BASE_URL=http://localhost:8080 (atau https://takarin-api.reycannavaro.dev)
 npm install
-cp .env.example .env   # PUBLIC_API_BASE_URL=http://localhost:8080
-npm run dev            # http://localhost:5173
+npm run dev
 ```
 
-Perintah lain: `npm run check` (cek tipe), `npm run build`.
-
-## Struktur
-- `src/env.ts`: definisi env (SvelteKit 3 memakai `defineEnvVars`, diimpor dari `$app/env/public`).
-- `src/lib/api.ts`: `api<T>(path)` untuk memanggil backend.
-- `src/routes/`: stub halaman sesuai [docs/ui-pages.md](../docs/ui-pages.md)
-  - `/` landing + status koneksi backend
-  - `/projects`, `/projects/new`, `/projects/[id]` (workspace 3 kolom)
-  - `/approve/[token]` halaman publik klien (tanpa login)
-
-Import dari `src/lib` pakai alias `#lib/...` dengan ekstensi, mis. `import { api } from '#lib/api.ts'`.
-
-Deploy: `adapter-auto` otomatis terdeteksi di Vercel. Set `PUBLIC_API_BASE_URL` ke URL backend produksi.
+## Produksi (Cloudflare Pages)
+- **URL:** `https://takarin.reycannavaro.dev` (project `takarin-web`)
+- **Env Build:** `PUBLIC_API_BASE_URL=https://takarin-api.reycannavaro.dev`
+- **CI/CD:** Otomatis dicek pada PR ke `main` dan di-deploy saat merge ke `main` melalui [.github/workflows/deploy-frontend.yml](../.github/workflows/deploy-frontend.yml).
