@@ -9,55 +9,56 @@ import (
 	"github.com/hmad28/ctrlztechleague/backend/internal/db"
 	"github.com/hmad28/ctrlztechleague/backend/internal/httpapi"
 	"github.com/hmad28/ctrlztechleague/backend/internal/storage"
+	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 )
 
 func main() {
-	_ = godotenv.Load() // .env opsional; env asli (hosting) tetap menang
+	_ = godotenv.Load() // Optional locally; hosting env vars take precedence.
 	cfg := config.Load()
-	ctx := context.Background()
 
 	var pool *pgxpool.Pool
+	var repo store.Repository
 	if cfg.DatabaseURL == "" {
-		log.Println("DATABASE_URL kosong: server jalan tanpa database")
+		log.Println("DATABASE_URL kosong: menjalankan mode demo in-memory (Takar.in)")
+		repo = store.NewMemoryStore()
 	} else {
 		var err error
-		pool, err = db.Connect(ctx, cfg.DatabaseURL)
+		pool, err = db.Connect(context.Background(), cfg.DatabaseURL)
 		if err != nil {
 			log.Fatalf("database: %v", err)
 		}
 		defer pool.Close()
+
+		ps, err := store.NewPostgresStore(context.Background(), pool)
+		if err != nil {
+			log.Fatalf("postgres store: %v", err)
+		}
+		repo = ps
+		log.Println("PostgreSQL terhubung dan siap")
 	}
 
-	ag := agent.NewService(ctx, cfg.GeminiAPIKey, cfg.GeminiModel)
-	if ag.HasLLM() {
-		log.Printf("Gemini agent aktif (model: %s)", cfg.GeminiModel)
+	agentSvc := agent.NewService(cfg.GeminiAPIKey, cfg.GeminiModel)
+	if agentSvc.HasGemini() {
+		log.Printf("Gemini Agent aktif (%s)", cfg.GeminiModel)
 	} else {
-		log.Println("GEMINI_API_KEY kosong: agent berjalan dalam mode fallback deterministik")
+		log.Println("GEMINI_API_KEY kosong: menggunakan mode agen deterministik untuk demo")
 	}
 
-	r2 := storage.NewR2Client(storage.R2Config{
+	storageClient := storage.NewR2Client(storage.R2Config{
 		AccountID:       cfg.R2AccountID,
 		Bucket:          cfg.R2Bucket,
 		AccessKeyID:     cfg.R2AccessKeyID,
 		SecretAccessKey: cfg.R2SecretAccessKey,
 		PublicBaseURL:   cfg.R2PublicURL,
 	})
-	if r2.Enabled() {
-		log.Printf("Cloudflare R2 aktif (bucket: %s)", r2.Bucket())
+	if storageClient.Enabled() {
+		log.Printf("Cloudflare R2 aktif (bucket=%s)", storageClient.Bucket())
 	} else {
-		log.Println("Cloudflare R2 belum dikonfigurasi: endpoint upload dalam mode nonaktif")
+		log.Println("R2 storage belum dikonfigurasi: endpoint upload media akan mengembalikan 503")
 	}
 
-	app := httpapi.NewWithOptions(httpapi.Options{
-		Pool:                pool,
-		AllowOrigins:        cfg.FrontendOrigins,
-		AppBaseURL:          cfg.AppBaseURL,
-		Agent:               ag,
-		Storage:             r2,
-		WhatsAppVerifyToken: cfg.WhatsAppVerifyToken,
-		WhatsAppAppSecret:   cfg.WhatsAppAppSecret,
-	})
+	app := httpapi.NewWithDeps(pool, repo, agentSvc, storageClient, cfg)
 	log.Fatal(app.Listen(":" + cfg.Port))
 }

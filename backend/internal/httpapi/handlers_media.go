@@ -44,27 +44,35 @@ func (s *Server) uploadProfileMedia(c fiber.Ctx) error {
 	}
 
 	ctx := c.Context()
-	prevProfile, _ := s.store.GetDefaultProfile(ctx)
+	settings, err := s.repo.GetSettings(ctx)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
 
 	up, err := s.storage.Upload(ctx, folder, nil, fh.Filename, kind, data)
 	if err != nil {
 		return mapStorageError(c, err)
 	}
 
-	// Hapus file lama di R2 agar tidak ada file orphan di bucket
-	oldKey := prevProfile.AvatarKey
+	// Delete the superseded R2 object to prevent orphaned files in the bucket.
+	oldKey := settings.AvatarKey
 	if kind == "logo" {
-		oldKey = prevProfile.LogoKey
+		oldKey = settings.StudioLogoKey
+		settings.StudioLogoURL = up.PublicURL
+		settings.StudioLogoKey = up.ObjectKey
+	} else {
+		settings.AvatarURL = up.PublicURL
+		settings.AvatarKey = up.ObjectKey
 	}
 	if oldKey != "" && oldKey != up.ObjectKey {
 		_ = s.storage.Delete(ctx, oldKey)
 	}
 
-	profile, err := s.store.UpdateProfileMedia(ctx, kind, up.PublicURL, up.ObjectKey)
+	updated, err := s.repo.UpdateSettings(ctx, settings)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
-	asset, _ := s.store.CreateMediaAsset(ctx, models.MediaAsset{
+	asset, _ := s.repo.CreateMediaAsset(ctx, models.MediaAsset{
 		Bucket:       up.Bucket,
 		ObjectKey:    up.ObjectKey,
 		PublicURL:    up.PublicURL,
@@ -75,8 +83,8 @@ func (s *Server) uploadProfileMedia(c fiber.Ctx) error {
 	})
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
-		"profile": profile,
-		"asset":   asset,
+		"settings": updated,
+		"asset":    asset,
 	})
 }
 
@@ -88,7 +96,7 @@ func (s *Server) uploadProjectAttachment(c fiber.Ctx) error {
 	}
 
 	ctx := c.Context()
-	proj, err := s.store.GetProjectByIDOrSlug(ctx, c.Params("id"))
+	detail, err := s.repo.GetProject(ctx, c.Params("id"))
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "proyek tidak ditemukan"})
@@ -118,19 +126,13 @@ func (s *Server) uploadProjectAttachment(c fiber.Ctx) error {
 		subFolder = storage.FolderBriefs
 	}
 
-	up, err := s.storage.Upload(ctx, subFolder, &proj.ID, fh.Filename, kind, data)
+	pid := detail.Project.ID
+	up, err := s.storage.Upload(ctx, subFolder, &pid, fh.Filename, kind, data)
 	if err != nil {
 		return mapStorageError(c, err)
 	}
 
-	if kind == "brief" {
-		if proj.BriefFileKey != "" && proj.BriefFileKey != up.ObjectKey {
-			_ = s.storage.Delete(ctx, proj.BriefFileKey)
-		}
-		_ = s.store.UpdateProjectBriefFile(ctx, proj.ID, up.PublicURL, up.ObjectKey)
-	}
-
-	asset, err := s.store.CreateMediaAsset(ctx, models.MediaAsset{
+	asset, err := s.repo.CreateMediaAsset(ctx, models.MediaAsset{
 		Bucket:       up.Bucket,
 		ObjectKey:    up.ObjectKey,
 		PublicURL:    up.PublicURL,
@@ -138,7 +140,7 @@ func (s *Server) uploadProjectAttachment(c fiber.Ctx) error {
 		OriginalName: fh.Filename,
 		ContentType:  up.ContentType,
 		SizeBytes:    up.SizeBytes,
-		ProjectID:    &proj.ID,
+		ProjectID:    &pid,
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
@@ -152,14 +154,15 @@ func (s *Server) uploadProjectAttachment(c fiber.Ctx) error {
 func (s *Server) listMediaAssets(c fiber.Ctx) error {
 	var projectID *int64
 	if raw := strings.TrimSpace(c.Query("project_id")); raw != "" {
-		if p, err := s.store.GetProjectByIDOrSlug(c.Context(), raw); err == nil {
-			projectID = &p.ID
+		if detail, err := s.repo.GetProject(c.Context(), raw); err == nil {
+			pid := detail.Project.ID
+			projectID = &pid
 		} else {
 			return c.JSON(fiber.Map{"assets": []models.MediaAsset{}})
 		}
 	}
 	folder := strings.TrimSpace(c.Query("folder"))
-	items, err := s.store.ListMediaAssets(c.Context(), projectID, folder)
+	items, err := s.repo.ListMediaAssets(c.Context(), projectID, folder)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -171,7 +174,7 @@ func (s *Server) deleteMediaAsset(c fiber.Ctx) error {
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "id media tidak valid"})
 	}
-	asset, err := s.store.DeleteMediaAsset(c.Context(), id)
+	asset, err := s.repo.DeleteMediaAsset(c.Context(), id)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "aset media tidak ditemukan"})

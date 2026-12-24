@@ -1,25 +1,16 @@
-# syntax=docker/dockerfile:1
-
 FROM golang:1.26-alpine AS builder
-WORKDIR /src
-
-RUN apk add --no-cache ca-certificates tzdata
-
+WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
-
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /server ./cmd/server
 
 FROM alpine:3.21
+RUN apk --no-cache add ca-certificates tzdata \
+ && adduser -D -u 10001 appuser
 WORKDIR /app
-
-RUN apk add --no-cache ca-certificates tzdata \
-    && adduser -D -u 10001 appuser
-
-COPY --from=builder /out/server /app/server
-
+COPY --from=builder /server /server
 USER appuser
+ENV PORT=8080
 EXPOSE 8080
-
-CMD ["/app/server"]
+CMD ["/server"]

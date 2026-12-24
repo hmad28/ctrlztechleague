@@ -1,0 +1,16 @@
+{
+	"name": "Takar.in — AI Scope Guardian",
+	"short_name": "Takar.in",
+	"description": "Deteksi revisi di luar scope, hitung biaya & deadline, lalu kirim Change Order setelah kamu setuju.",
+	"start_url": "/projects",
+	"display": "standalone",
+	"background_color": "#F5F7FA",
+	"theme_color": "#1D63ED",
+	"icons": [
+		{
+			"src": "/favicon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml"
+		}
+	]
+}

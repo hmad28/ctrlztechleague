@@ -19,7 +19,8 @@ func (s *Server) rootIndex(c fiber.Ctx) error {
 		"Go Version":      runtime.Version(),
 		"Framework":       "Go Fiber v3",
 		"Status":          "ok",
-		"Database":        dbStatus(s.pool),
+		"Store Mode":      s.repo.Mode(),
+		"Database":        s.dbStatus(),
 		"AI Agent":        agentStatus(s),
 		"Object Storage":  storageStatus(s),
 		"Documentation":   base + "/docs",
@@ -28,7 +29,7 @@ func (s *Server) rootIndex(c fiber.Ctx) error {
 		"Database Schema": base + "/docs/schema",
 		"Health Check":    base + "/api/health",
 		"Demo Workspace":  base + "/api/projects/demo-video-editor",
-		"Frontend App":    s.appBaseURL,
+		"Frontend App":    s.cfg.FrontendPublicURL,
 		"Dev Note":        "jika kamu adalah seorang developer yg baru membaca ini, maka janganlah tertanam satu sesalpun dihatimu, ini adalah kode yang developer sebelumnya sendiri tidak tahu bagaimana dia bisa berjalan dan bagaimana dia bisa tiba tiba error",
 	})
 }
@@ -74,20 +75,26 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 					"GET /docs/endpoints",
 					"GET /docs/schema",
 					"GET /api/health",
+					"GET /api/status",
 				},
 			},
 			{
-				"name": "Auth Demo, Profile & Rate Cards",
+				"name": "Auth, Settings, Rate Cards & Calendar",
 				"endpoints": []string{
-					"POST /api/auth/demo-login",
+					"POST /api/auth/demo",
 					"POST /api/auth/login",
-					"GET /api/profile",
-					"PUT /api/profile",
+					"POST /api/auth/register",
+					"GET /api/dashboard",
+					"GET /api/settings",
+					"PUT /api/settings",
 					"GET /api/rate-cards",
 					"POST /api/rate-cards",
+					"POST /api/rate-cards/reset",
 					"PUT /api/rate-cards/:id",
 					"DELETE /api/rate-cards/:id",
-					"POST /api/rate-cards/reset",
+					"GET /api/calendar/slots",
+					"POST /api/calendar/slots",
+					"DELETE /api/calendar/slots/:id",
 				},
 			},
 			{
@@ -97,10 +104,9 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 					"POST /api/projects/extract-scope",
 					"POST /api/projects",
 					"GET /api/projects/:id",
-					"PATCH /api/projects/:id",
-					"DELETE /api/projects/:id",
-					"POST /api/projects/:id/reset-demo",
+					"PUT /api/projects/:id",
 					"POST /api/projects/:id/messages",
+					"POST /api/projects/:id/rerun-trace",
 				},
 			},
 			{
@@ -108,16 +114,18 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 				"endpoints": []string{
 					"POST /api/change-orders/:id/decision",
 					"GET /api/change-orders/:id/pdf",
-					"PATCH /api/reminders/:id",
+					"PUT /api/reminders/:id",
 					"GET /api/public/approve/:token",
 					"POST /api/public/approve/:token",
+					"GET /api/public/approve/:token/pdf",
 				},
 			},
 			{
 				"name": "Notifications, Media R2 & WhatsApp Webhook",
 				"endpoints": []string{
 					"GET /api/notifications",
-					"POST /api/notifications/read",
+					"POST /api/notifications/read-all",
+					"POST /api/notifications/:id/read",
 					"POST /api/uploads/profile",
 					"POST /api/projects/:id/attachments",
 					"GET /api/media",
@@ -153,7 +161,7 @@ func requestBaseURL(c fiber.Ctx) string {
 }
 
 func agentStatus(s *Server) string {
-	if s.agent != nil && s.agent.HasLLM() {
+	if s.agent != nil && s.agent.HasGemini() {
 		return "gemini"
 	}
 	return "fallback_deterministic"
