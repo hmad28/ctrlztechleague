@@ -1,6 +1,6 @@
 # Frontend — SvelteKit + Tailwind CSS
 
-Stack terkunci: **SvelteKit 3 (Svelte 5 + TypeScript) + Tailwind CSS v4 + `@sveltejs/adapter-cloudflare`** (lihat [docs/architecture.md](../docs/architecture.md) dan [docs/ui-pages.md](../docs/ui-pages.md)).
+Stack terkunci: **SvelteKit 3 (Svelte 5 + TypeScript) + Tailwind CSS v4 + `@sveltejs/adapter-static` (SPA Cloudflare Pages)** (lihat [docs/architecture.md](../docs/architecture.md) dan [docs/ui-pages.md](../docs/ui-pages.md)).
 
 ## Development Lokal
 ```bash

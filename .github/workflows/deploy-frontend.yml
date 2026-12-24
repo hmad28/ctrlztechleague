@@ -43,11 +43,11 @@ jobs:
           PUBLIC_API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL || 'https://takarin-api.reycannavaro.dev' }}
         run: npm run build
 
-      - name: Upload Cloudflare build output
+      - name: Upload Pages build output
         uses: actions/upload-artifact@v4
         with:
           name: takarin-web-build
-          path: frontend/.svelte-kit/cloudflare
+          path: frontend/build
           retention-days: 1
 
   deploy:
@@ -55,11 +55,11 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event_name != 'pull_request' }}
     steps:
-      - name: Download Cloudflare build output
+      - name: Download Pages build output
         uses: actions/download-artifact@v4
         with:
           name: takarin-web-build
-          path: frontend/.svelte-kit/cloudflare
+          path: frontend/build
 
       - name: Deploy to Cloudflare Pages
         env:
@@ -70,7 +70,7 @@ jobs:
             echo "::error::Secret CLOUDFLARE_API_TOKEN belum diset di GitHub Secrets (butuh permission Account: Cloudflare Pages Edit)."
             exit 1
           fi
-          npx --yes wrangler@4 pages deploy frontend/.svelte-kit/cloudflare \
+          npx --yes wrangler@4 pages deploy frontend/build \
             --project-name=takarin-web \
             --branch=main \
             --commit-dirty=true
