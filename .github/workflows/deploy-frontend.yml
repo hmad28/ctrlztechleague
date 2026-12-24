@@ -1,0 +1,76 @@
+name: Deploy Frontend to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/deploy-frontend.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/deploy-frontend.yml"
+  workflow_dispatch:
+
+jobs:
+  check-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck & Svelte check
+        working-directory: frontend
+        env:
+          PUBLIC_API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL || 'https://takarin-api.reycannavaro.dev' }}
+        run: npm run check
+
+      - name: Build SvelteKit for Cloudflare Pages
+        working-directory: frontend
+        env:
+          PUBLIC_API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL || 'https://takarin-api.reycannavaro.dev' }}
+        run: npm run build
+
+      - name: Upload Pages build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: takarin-web-build
+          path: frontend/build
+          retention-days: 1
+
+  deploy:
+    needs: check-and-build
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - name: Download Pages build output
+        uses: actions/download-artifact@v4
+        with:
+          name: takarin-web-build
+          path: frontend/build
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '42cba9ac6f1df4e3870ba09b3a835ab3' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Secret CLOUDFLARE_API_TOKEN belum diset di GitHub Secrets (butuh permission Account: Cloudflare Pages Edit)."
+            exit 1
+          fi
+          npx --yes wrangler@4 pages deploy frontend/build \
+            --project-name=takarin-web \
+            --branch=main \
+            --commit-dirty=true
