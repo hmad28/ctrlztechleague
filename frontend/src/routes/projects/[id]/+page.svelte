@@ -405,7 +405,8 @@
 		{/if}
 
 		<!-- 3-Column Workspace (PDF Pages 15-16) -->
-		<div class="mt-5 grid gap-5 pb-20 lg:pb-0 xl:grid-cols-[34fr_30fr_36fr]">
+		<div class="pb-24 lg:pb-0">
+		<div class="mt-5 grid gap-5 xl:grid-cols-[34fr_30fr_36fr]">
 			<!-- COLUMN 1: Scope & Chat Monitor -->
 			<section class="card-surface flex flex-col p-4 {mobileTab !== 'chat' ? 'hidden lg:flex' : 'flex'}">
 				<div class="flex items-center justify-between">
@@ -720,14 +721,14 @@
 					</div>
 
 					<div class="flex flex-wrap items-center gap-2">
-						<div class="flex items-center gap-2 rounded-full border border-[#E5E9F2] bg-slate-50 px-3 py-1.5 font-mono text-[11px]">
-							<a href="/approve/{outCO.approval_token}" class="text-slate-700 hover:text-[#1D63ED]">
+						<div class="flex min-w-0 max-w-full items-center gap-2 rounded-full border border-[#E5E9F2] bg-slate-50 px-3 py-1.5 font-mono text-[11px]">
+							<a href="/approve/{outCO.approval_token}" class="truncate text-slate-700 hover:text-[#1D63ED]">
 								/approve/{outCO.approval_token}
 							</a>
 							<button
 								type="button"
 								onclick={() => copyApprovalLink(outCO.approval_token)}
-								class="font-sans font-bold text-[#1D63ED]"
+								class="shrink-0 font-sans font-bold text-[#1D63ED]"
 							>
 								{copiedToken ? 'Disalin!' : 'Salin'}
 							</button>
@@ -777,9 +778,10 @@
 				</div>
 			</section>
 		{/if}
+		</div>
 
 		<!-- Mobile Bottom Tab Bar (PDF Page 16) -->
-		<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E9F2] bg-white/95 px-3 py-2 backdrop-blur-md lg:hidden">
+		<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E9F2] bg-white/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
 			<div class="grid grid-cols-3 gap-2">
 				<button
 					type="button"

@@ -179,7 +179,7 @@
 				</div>
 				<div>
 					<p class="mb-1 text-[11px] font-medium text-slate-500">Google Calendar (read_calendar)</p>
-					<div class="flex items-center justify-between rounded-xl border border-[#E5E9F2] bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700">
+					<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E9F2] bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700">
 						<span>{settings.google_calendar_connected ? 'Terhubung ke Calendar v3' : 'Mode Jadwal Demo'}</span>
 						<button
 							type="button"
@@ -187,7 +187,7 @@
 								settings.google_calendar_connected = !settings.google_calendar_connected;
 								save();
 							}}
-							class="text-[11px] font-bold text-[#1D63ED] hover:underline"
+							class="shrink-0 text-[11px] font-bold text-[#1D63ED] hover:underline"
 						>
 							{settings.google_calendar_connected ? 'Putuskan' : 'Hubungkan Calendar'}
 						</button>

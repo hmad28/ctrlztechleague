@@ -168,7 +168,7 @@
 					<span class="text-[11px] text-slate-400">Status proyek &amp; approval live</span>
 				</div>
 
-				<div class="mt-5 grid grid-cols-4 gap-3 sm:gap-4">
+				<div class="mt-5 grid grid-cols-4 gap-2 sm:gap-4">
 					{#each [
 						{ label: 'Aman', count: `${summary.safe_projects} prj`, h: Math.min(92, Math.max(25, summary.safe_projects * 34)), active: false },
 						{ label: 'Perlu ACC', count: `${summary.pending_projects} prj`, h: Math.min(92, Math.max(18, summary.pending_projects * 30)), active: false },
@@ -176,7 +176,7 @@
 						{ label: 'Menunggu Klien', count: `${summary.waiting_client_cos} CO`, h: Math.min(92, Math.max(20, summary.waiting_client_cos * 30)), active: false }
 					] as bar}
 						<div class="flex flex-col items-center">
-							<span class="mb-2 font-mono text-[11px] font-bold text-[#0F172A]">{bar.count}</span>
+							<span class="mb-2 font-mono text-[10px] font-bold text-[#0F172A] sm:text-[11px]">{bar.count}</span>
 							<div class="relative flex h-24 w-full max-w-[110px] items-end overflow-hidden rounded-2xl bg-[#E8EEF5]">
 								<div
 									class="w-full rounded-t-xl transition-all {bar.active ? 'bg-[#1D63ED]' : 'bg-[#8CB8FA]'}"
@@ -184,7 +184,7 @@
 								></div>
 							</div>
 							<span
-								class="mt-2 rounded-full px-2.5 py-0.5 text-center text-[11px] font-medium {bar.active
+								class="mt-2 rounded-full px-1.5 py-0.5 text-center text-[10px] font-medium leading-tight sm:px-2.5 sm:text-[11px] {bar.active
 									? 'bg-[#1D63ED] text-white'
 									: 'text-slate-600'}"
 							>

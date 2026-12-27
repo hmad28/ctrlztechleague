@@ -131,18 +131,18 @@
 				Atur identitas studio, tarif standar per jasa, dan jadwal kerja.
 			</p>
 		</div>
-		<div class="flex items-center gap-2.5">
+		<div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
 			<button
 				type="button"
 				onclick={resetDefaults}
-				class="rounded-full border border-[#1D63ED]/40 bg-white px-4 py-2 text-xs font-semibold text-[#1D63ED] hover:bg-blue-50"
+				class="rounded-full border border-[#1D63ED]/40 bg-white px-4 py-2 text-center text-xs font-semibold text-[#1D63ED] hover:bg-blue-50"
 			>
 				Reset Standar
 			</button>
 			<button
 				type="button"
 				onclick={() => (showAddModal = true)}
-				class="rounded-full bg-[#1D63ED] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1752C7]"
+				class="rounded-full bg-[#1D63ED] px-4 py-2 text-center text-xs font-semibold text-white hover:bg-[#1752C7]"
 			>
 				+ Tambah Jasa
 			</button>
@@ -154,7 +154,7 @@
 		<div class="card-surface p-5 lg:col-span-7">
 			<div class="mb-4 flex items-center justify-between gap-2">
 				<h2 class="text-sm font-bold text-[#0F172A]">Ringkasan Identitas Studio (Read-Only)</h2>
-				<span class="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#1D63ED]">Kop PDF &amp; WA</span>
+				<span class="shrink-0 whitespace-nowrap rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#1D63ED]">Kop PDF &amp; WA</span>
 			</div>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<div class="rounded-xl border border-[#E5E9F2] bg-[#F8FAFC] p-3">

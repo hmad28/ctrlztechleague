@@ -128,7 +128,7 @@
 								<p class="mt-0.5 text-[11px] text-slate-500">{n.body}</p>
 							</div>
 						</div>
-						<div class="flex shrink-0 items-center justify-end gap-3">
+						<div class="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:justify-end">
 							{#if n.action_label && n.action_href}
 								<a
 									href={n.action_href}
@@ -161,7 +161,7 @@
 								<p class="mt-0.5 text-[11px] text-slate-500">{n.body}</p>
 							</div>
 						</div>
-						<div class="flex shrink-0 items-center justify-end gap-3">
+						<div class="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:justify-end">
 							{#if n.action_label && n.action_href}
 								<a
 									href={n.action_href}

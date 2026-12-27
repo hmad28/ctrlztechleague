@@ -54,7 +54,7 @@
 <div class="min-h-screen bg-[#F5F7FA]">
 	<!-- Clean Header -->
 	<header class="border-b border-[#E5E9F2] bg-white">
-		<div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
+		<div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6">
 			<div class="flex items-center gap-4">
 				<a href="/">
 					<Logo />
@@ -63,7 +63,7 @@
 					Halaman Persetujuan Klien
 				</span>
 			</div>
-			<span class="rounded-full bg-[#EFF6FF] px-3.5 py-1 text-[11px] font-bold text-[#1D63ED]">
+			<span class="shrink-0 whitespace-nowrap rounded-full bg-[#EFF6FF] px-2.5 py-1 text-[10px] font-bold text-[#1D63ED] sm:px-3.5 sm:text-[11px]">
 				Tanpa Login · Dokumen Resmi
 			</span>
 		</div>
@@ -132,14 +132,14 @@
 					<div class="mt-5 grid gap-3 sm:grid-cols-2">
 						<div class="rounded-2xl border border-[#E5E9F2] p-4">
 							<p class="text-[11px] text-slate-500">Biaya Tambahan</p>
-							<p class="mt-1 font-mono text-2xl font-extrabold text-[#1D63ED] tabular-nums">
+							<p class="mt-1 font-mono text-xl font-extrabold text-[#1D63ED] tabular-nums sm:text-2xl">
 								{formatRupiah(doc.additional_fee)}
 							</p>
 							<p class="mt-1 text-[11px] text-slate-400">Estimasi ±{doc.estimated_hours} jam kerja</p>
 						</div>
 						<div class="rounded-2xl border border-[#E5E9F2] p-4">
 							<p class="text-[11px] text-slate-500">Penyesuaian Deadline</p>
-							<p class="mt-1 font-mono text-2xl font-extrabold text-[#0F172A] tabular-nums">
+							<p class="mt-1 font-mono text-xl font-extrabold text-[#0F172A] tabular-nums sm:text-2xl">
 								{formatDateShort(doc.proposed_deadline)}
 							</p>
 							<p class="mt-1 text-[11px] text-slate-400">
