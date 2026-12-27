@@ -36,7 +36,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 	softBg := &props.Color{Red: 239, Green: 246, Blue: 255}
 	greenDark := &props.Color{Red: 5, Green: 150, Blue: 105}
 
-	// Header
 	m.AddRows(
 		row.New(14).Add(
 			col.New(7).Add(
@@ -51,7 +50,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 	)
 	m.AddRows(line.NewRow(4))
 
-	// Studio & Client Info
 	m.AddRows(
 		row.New(20).Add(
 			col.New(6).Add(
@@ -67,7 +65,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 		),
 	)
 
-	// Project Context Box
 	m.AddRows(
 		row.New(18).WithStyle(&props.Cell{BackgroundColor: softBg}).Add(
 			col.New(4).Add(
@@ -87,7 +84,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 
 	m.AddRows(row.New(6))
 
-	// Change Request Details
 	m.AddRows(
 		row.New(7).Add(
 			col.New(12).Add(
@@ -101,7 +97,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 		),
 	)
 
-	// Table Header
 	m.AddRows(
 		row.New(9).WithStyle(&props.Cell{BackgroundColor: primaryBlue}).Add(
 			col.New(5).Add(text.New("Komponen", props.Text{Top: 2, Left: 3, Size: 8.5, Style: fontstyle.Bold, Color: &props.WhiteColor})),
@@ -117,7 +112,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 
 	m.AddRows(line.NewRow(4))
 
-	// Total & New Deadline Summary
 	delayDays := store.DaysBetween(project.InitialDeadline, co.ProposedDeadline)
 	delayText := ""
 	if delayDays > 0 {
@@ -138,7 +132,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 
 	m.AddRows(row.New(8))
 
-	// Client Approval Status
 	statusLabel := "MENUNGGU PERSETUJUAN KLIEN"
 	statusDetail := "Tautan persetujuan digital telah diterbitkan oleh freelancer melalui Human Approval Gate Takar.in."
 	statusColor := slateDark
@@ -169,7 +162,6 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 
 	m.AddRows(line.NewRow(4))
 
-	// Payment Terms & Footer
 	terms := settings.DefaultPaymentTerms
 	if terms == "" {
 		terms = "DP 50% setelah Change Order disetujui, pelunasan maksimal H+3."

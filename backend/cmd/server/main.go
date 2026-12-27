@@ -8,13 +8,14 @@ import (
 	"github.com/hmad28/ctrlztechleague/backend/internal/config"
 	"github.com/hmad28/ctrlztechleague/backend/internal/db"
 	"github.com/hmad28/ctrlztechleague/backend/internal/httpapi"
+	"github.com/hmad28/ctrlztechleague/backend/internal/storage"
 	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 )
 
 func main() {
-	_ = godotenv.Load() // .env opsional; env asli (hosting) tetap menang
+	_ = godotenv.Load() // Optional locally; hosting env vars take precedence.
 	cfg := config.Load()
 
 	var pool *pgxpool.Pool
@@ -45,6 +46,19 @@ func main() {
 		log.Println("GEMINI_API_KEY kosong: menggunakan mode agen deterministik untuk demo")
 	}
 
-	app := httpapi.NewWithDeps(pool, repo, agentSvc, cfg)
+	storageClient := storage.NewR2Client(storage.R2Config{
+		AccountID:       cfg.R2AccountID,
+		Bucket:          cfg.R2Bucket,
+		AccessKeyID:     cfg.R2AccessKeyID,
+		SecretAccessKey: cfg.R2SecretAccessKey,
+		PublicBaseURL:   cfg.R2PublicURL,
+	})
+	if storageClient.Enabled() {
+		log.Printf("Cloudflare R2 aktif (bucket=%s)", storageClient.Bucket())
+	} else {
+		log.Println("R2 storage belum dikonfigurasi: endpoint upload media akan mengembalikan 503")
+	}
+
+	app := httpapi.NewWithDeps(pool, repo, agentSvc, storageClient, cfg)
 	log.Fatal(app.Listen(":" + cfg.Port))
 }
