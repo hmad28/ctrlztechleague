@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { api } from '#lib/api.ts';
+	import { api, apiUpload } from '#lib/api.ts';
 	import type { Project, RateCard, ScopeExtractionResult } from '#lib/types.ts';
 
 	let rateCards = $state<RateCard[]>([]);
@@ -39,6 +39,7 @@
 	let saving = $state(false);
 	let extractSource = $state('');
 	let errorMsg = $state('');
+	let pendingBriefFile = $state<File | null>(null);
 
 	onMount(async () => {
 		try {
@@ -67,9 +68,16 @@
 		const input = e.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		if (!file) return;
+		input.value = '';
+		if (file.size > 5 * 1024 * 1024) {
+			errorMsg = 'Ukuran file lampiran brief maksimal 5 MB.';
+			return;
+		}
+		errorMsg = '';
+		pendingBriefFile = file;
 		if (file.type.startsWith('text/') || file.name.endsWith('.txt') || file.name.endsWith('.md')) {
 			rawBrief = await file.text();
-		} else {
+		} else if (!rawBrief.includes(file.name)) {
 			rawBrief = `[Lampiran: ${file.name}]\n` + rawBrief;
 		}
 	}
@@ -135,6 +143,16 @@
 					initial_deadline: initialDeadline
 				})
 			});
+			if (pendingBriefFile) {
+				const formData = new FormData();
+				formData.append('kind', 'brief');
+				formData.append('file', pendingBriefFile);
+				try {
+					await apiUpload(`/api/projects/${created.id}/attachments`, formData);
+				} catch {
+					// Tetap lanjut ke workspace proyek bila R2 belum aktif di environment lokal.
+				}
+			}
 			await goto(`/projects/${created.slug || created.id}`);
 		} catch (e) {
 			errorMsg = e instanceof Error ? e.message : 'Gagal menyimpan proyek.';
@@ -143,6 +161,8 @@
 		}
 	}
 </script>
+
+<svelte:head><title>Proyek Baru · Takar.in</title></svelte:head>
 
 {#snippet stepCard(n: number, title: string, desc: string, badge: string, active: boolean, pct: number)}
 	<div class="card rounded-[1.25rem] p-4">
@@ -263,10 +283,25 @@
 				</div>
 				<div class="field py-3">
 					<textarea id="rawBrief" rows="3" bind:value={rawBrief} class="w-full resize-none bg-transparent leading-snug text-body outline-none"></textarea>
-					<label class="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-muted hover:text-brand">
-						<Icon name="arrow" class="h-3 w-3 -rotate-90" stroke={2} />Seret file brief (.pdf, .txt)
-						<input type="file" accept=".txt,.md,.pdf" class="sr-only" onchange={handleFileUpload} />
-					</label>
+					<div class="mt-1 flex flex-wrap items-center gap-2">
+						<label class="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-muted hover:text-brand">
+							<Icon name="arrow" class="h-3 w-3 -rotate-90" stroke={2} />Seret file brief (.pdf, .txt)
+							<input type="file" accept=".txt,.md,.pdf" class="sr-only" onchange={handleFileUpload} />
+						</label>
+						{#if pendingBriefFile}
+							<span class="badge tone-brand">
+								{pendingBriefFile.name}
+								<button
+									type="button"
+									onclick={() => (pendingBriefFile = null)}
+									aria-label="Hapus lampiran brief"
+									class="-mr-1 rounded-full p-0.5 opacity-70 hover:opacity-100"
+								>
+									<Icon name="close" class="h-2.5 w-2.5" stroke={3} />
+								</button>
+							</span>
+						{/if}
+					</div>
 				</div>
 			</div>
 

@@ -20,6 +20,8 @@
 	const pathname = $derived(page.url.pathname);
 	const isWorkspace = $derived(pathname.startsWith('/projects/') && pathname !== '/projects/new');
 
+	const activeProjectHref = $derived(`/projects/${session.lastProject}`);
+
 	const navItems: { label: string; href: string; icon: IconName }[] = [
 		{ label: 'Daftar Proyek', href: '/projects', icon: 'grid' },
 		{ label: 'Setup Rate Card', href: '/rate-cards', icon: 'dollar' },
@@ -29,7 +31,7 @@
 	const mobileNav = $derived(
 		[
 			{ label: 'Daftar Proyek', href: '/projects', active: pathname === '/projects' },
-			{ label: 'Workspace Proyek', href: '/projects/demo-video-editor', active: isWorkspace },
+			{ label: 'Workspace Proyek', href: activeProjectHref, active: isWorkspace },
 			{ label: 'Setup Rate Card', href: '/rate-cards', active: pathname === '/rate-cards' },
 			{ label: 'Proyek Baru', href: '/projects/new', active: pathname === '/projects/new' }
 		].filter((n) => n.label.toLowerCase().includes(menuSearch.trim().toLowerCase()))
@@ -96,7 +98,7 @@
 					{@render navLink(item.label, item.href, item.icon, pathname === item.href)}
 				{/each}
 				<p class="mt-3 mb-1 px-3 text-[13px] font-medium text-ink">Menu</p>
-				{@render navLink('Proyek Aktif', '/projects/demo-video-editor', 'folder', isWorkspace)}
+				{@render navLink('Proyek Aktif', activeProjectHref, 'folder', isWorkspace)}
 			</nav>
 			<div class="flex items-center gap-1.5 border-t border-line px-2 pt-4 [&>:first-child]:mr-1">
 				{@render account()}

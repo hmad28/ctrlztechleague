@@ -68,143 +68,162 @@ func (p *PostgresStore) seedIfEmpty(ctx context.Context) error {
 		}
 	}
 
+	projMap := map[int64]int64{}
 	if count > 0 {
-		// Upgrade path from 003: backfill notifications/projects if notifications table is empty.
-		var notifCount int
-		if err := p.pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications`).Scan(&notifCount); err == nil && notifCount == 0 {
-			for _, n := range seed.Notifications {
-				_, _ = p.pool.Exec(ctx, `
-					INSERT INTO notifications (project_id, title, body, kind, action_label, action_href, is_read, created_at)
-					VALUES ((SELECT id FROM projects ORDER BY id ASC LIMIT 1), $1, $2, $3, $4, $5, $6, $7)
-				`, n.Title, n.Body, n.Kind, n.ActionLabel, n.ActionHref, n.IsRead, n.CreatedAt)
-			}
-		}
-		return nil
-	}
-
-	rcMap := map[int64]int64{}
-	rows, err := p.pool.Query(ctx, `SELECT id, service_name FROM rate_cards ORDER BY id ASC`)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var id int64
-			var name string
-			if rows.Scan(&id, &name) == nil {
-				for _, orig := range seed.RateCards {
-					if orig.ServiceName == name {
-						rcMap[orig.ID] = id
+		// Map existing projects by slug so upgraded DBs receive missing demo COs and traces.
+		pRows, err := p.pool.Query(ctx, `SELECT id, COALESCE(slug,'') FROM projects`)
+		if err == nil {
+			defer pRows.Close()
+			for pRows.Next() {
+				var id int64
+				var slug string
+				if pRows.Scan(&id, &slug) == nil && slug != "" {
+					for _, orig := range seed.Projects {
+						if orig.Slug == slug {
+							projMap[orig.ID] = id
+						}
 					}
 				}
 			}
 		}
-	}
-
-	projMap := map[int64]int64{}
-	for _, proj := range seed.Projects {
-		var rcID *int64
-		if proj.RateCardID != nil {
-			if mapped, ok := rcMap[*proj.RateCardID]; ok {
-				m := mapped
-				rcID = &m
-			}
-		}
-		delivJ, _ := json.Marshal(proj.Deliverables)
-		exclJ, _ := json.Marshal(proj.Exclusions)
-		rulesJ, _ := json.Marshal(proj.RateRules)
-		var newID int64
-		err := p.pool.QueryRow(ctx, `
-			INSERT INTO projects (slug, rate_card_id, title, client_name, client_whatsapp, category, raw_brief, deliverables_json, exclusions_json, revision_quota, revisions_used, pricing_mode, rate_rules_json, hourly_rate, initial_deadline, contract_value, status)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
-			ON CONFLICT (slug) DO NOTHING
-			RETURNING id
-		`, proj.Slug, rcID, proj.Title, proj.ClientName, proj.ClientWhatsApp, proj.Category, proj.RawBrief, delivJ, exclJ, proj.RevisionQuota, proj.RevisionsUsed, proj.PricingMode, rulesJ, proj.HourlyRate, proj.InitialDeadline, proj.ContractValue, proj.Status).Scan(&newID)
+	} else {
+		rcMap := map[int64]int64{}
+		rows, err := p.pool.Query(ctx, `SELECT id, service_name FROM rate_cards ORDER BY id ASC`)
 		if err == nil {
-			projMap[proj.ID] = newID
-		}
-	}
-
-	msgMap := map[int64]int64{}
-	for _, msg := range seed.Messages {
-		pid := projMap[msg.ProjectID]
-		if pid == 0 {
-			continue
-		}
-		var newID int64
-		err := p.pool.QueryRow(ctx, `
-			INSERT INTO client_messages (project_id, sender, channel, content, classification, reasoning, created_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7)
-			RETURNING id
-		`, pid, msg.Sender, msg.Channel, msg.Content, msg.Classification, msg.Reasoning, msg.CreatedAt).Scan(&newID)
-		if err == nil {
-			msgMap[msg.ID] = newID
-		}
-	}
-
-	coMap := map[int64]int64{}
-	for _, co := range seed.ChangeOrders {
-		pid := projMap[co.ProjectID]
-		if pid == 0 {
-			continue
-		}
-		var smID *int64
-		if co.SourceMessageID != nil {
-			if m, ok := msgMap[*co.SourceMessageID]; ok {
-				smID = &m
+			defer rows.Close()
+			for rows.Next() {
+				var id int64
+				var name string
+				if rows.Scan(&id, &name) == nil {
+					for _, orig := range seed.RateCards {
+						if orig.ServiceName == name {
+							rcMap[orig.ID] = id
+						}
+					}
+				}
 			}
 		}
-		var newID int64
-		err := p.pool.QueryRow(ctx, `
-			INSERT INTO change_orders (project_id, source_message_id, document_number, summary, complexity_tier, estimated_hours, additional_fee, proposed_deadline, tone, drafted_message, gate_decision, approval_token, client_status, client_note, client_responded_at, created_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
-			ON CONFLICT (document_number) DO NOTHING
-			RETURNING id
-		`, pid, smID, co.DocumentNumber, co.Summary, co.ComplexityTier, co.EstimatedHours, co.AdditionalFee, co.ProposedDeadline, co.Tone, co.DraftedMessage, co.GateDecision, co.ApprovalToken, co.ClientStatus, co.ClientNote, co.ClientRespondedAt, co.CreatedAt).Scan(&newID)
-		if err == nil {
-			coMap[co.ID] = newID
-		}
-	}
 
-	for _, tr := range seed.Traces {
-		pid := projMap[tr.ProjectID]
-		if pid == 0 {
-			continue
-		}
-		var mID *int64
-		if tr.MessageID != nil {
-			if m, ok := msgMap[*tr.MessageID]; ok {
-				mID = &m
+		for _, proj := range seed.Projects {
+			var rcID *int64
+			if proj.RateCardID != nil {
+				if mapped, ok := rcMap[*proj.RateCardID]; ok {
+					m := mapped
+					rcID = &m
+				}
+			}
+			delivJ, _ := json.Marshal(proj.Deliverables)
+			exclJ, _ := json.Marshal(proj.Exclusions)
+			rulesJ, _ := json.Marshal(proj.RateRules)
+			var newID int64
+			err := p.pool.QueryRow(ctx, `
+				INSERT INTO projects (slug, rate_card_id, title, client_name, client_whatsapp, category, raw_brief, deliverables_json, exclusions_json, revision_quota, revisions_used, pricing_mode, rate_rules_json, hourly_rate, initial_deadline, contract_value, status)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+				ON CONFLICT (slug) DO NOTHING
+				RETURNING id
+			`, proj.Slug, rcID, proj.Title, proj.ClientName, proj.ClientWhatsApp, proj.Category, proj.RawBrief, delivJ, exclJ, proj.RevisionQuota, proj.RevisionsUsed, proj.PricingMode, rulesJ, proj.HourlyRate, proj.InitialDeadline, proj.ContractValue, proj.Status).Scan(&newID)
+			if err == nil {
+				projMap[proj.ID] = newID
 			}
 		}
-		inJ, _ := json.Marshal(tr.Input)
-		outJ, _ := json.Marshal(tr.Output)
-		_, _ = p.pool.Exec(ctx, `
-			INSERT INTO agent_traces (project_id, message_id, step_order, tool_name, input_json, output_json, status, duration_ms, created_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-		`, pid, mID, tr.StepOrder, tr.ToolName, inJ, outJ, tr.Status, tr.Duration, tr.CreatedAt)
 	}
 
-	for _, rem := range seed.Reminders {
-		cid := coMap[rem.ChangeOrderID]
-		if cid == 0 {
-			continue
-		}
-		_, _ = p.pool.Exec(ctx, `
-			INSERT INTO reminders (change_order_id, scheduled_for, draft_message, status)
-			VALUES ($1,$2,$3,$4)
-		`, cid, rem.ScheduledFor, rem.DraftMessage, rem.Status)
-	}
-
-	for _, n := range seed.Notifications {
-		var pid *int64
-		if n.ProjectID != nil {
-			if m, ok := projMap[*n.ProjectID]; ok {
-				pid = &m
+	var coCount int
+	if err := p.pool.QueryRow(ctx, `SELECT COUNT(*) FROM change_orders`).Scan(&coCount); err == nil && coCount == 0 {
+		msgMap := map[int64]int64{}
+		for _, msg := range seed.Messages {
+			pid := projMap[msg.ProjectID]
+			if pid == 0 {
+				continue
+			}
+			var existingID int64
+			if p.pool.QueryRow(ctx, `SELECT id FROM client_messages WHERE project_id = $1 AND content = $2 LIMIT 1`, pid, msg.Content).Scan(&existingID) == nil {
+				msgMap[msg.ID] = existingID
+				continue
+			}
+			var newID int64
+			err := p.pool.QueryRow(ctx, `
+				INSERT INTO client_messages (project_id, sender, channel, content, classification, reasoning, created_at)
+				VALUES ($1,$2,$3,$4,$5,$6,$7)
+				RETURNING id
+			`, pid, msg.Sender, msg.Channel, msg.Content, msg.Classification, msg.Reasoning, msg.CreatedAt).Scan(&newID)
+			if err == nil {
+				msgMap[msg.ID] = newID
 			}
 		}
-		_, _ = p.pool.Exec(ctx, `
-			INSERT INTO notifications (project_id, title, body, kind, action_label, action_href, is_read, created_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-		`, pid, n.Title, n.Body, n.Kind, n.ActionLabel, n.ActionHref, n.IsRead, n.CreatedAt)
+
+		coMap := map[int64]int64{}
+		for _, co := range seed.ChangeOrders {
+			pid := projMap[co.ProjectID]
+			if pid == 0 {
+				continue
+			}
+			var smID *int64
+			if co.SourceMessageID != nil {
+				if m, ok := msgMap[*co.SourceMessageID]; ok {
+					smID = &m
+				}
+			}
+			var newID int64
+			err := p.pool.QueryRow(ctx, `
+				INSERT INTO change_orders (project_id, source_message_id, document_number, summary, complexity_tier, estimated_hours, additional_fee, proposed_deadline, tone, drafted_message, gate_decision, approval_token, client_status, client_note, client_responded_at, created_at)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+				ON CONFLICT (document_number) DO NOTHING
+				RETURNING id
+			`, pid, smID, co.DocumentNumber, co.Summary, co.ComplexityTier, co.EstimatedHours, co.AdditionalFee, co.ProposedDeadline, co.Tone, co.DraftedMessage, co.GateDecision, co.ApprovalToken, co.ClientStatus, co.ClientNote, co.ClientRespondedAt, co.CreatedAt).Scan(&newID)
+			if err == nil {
+				coMap[co.ID] = newID
+			}
+		}
+
+		var traceCount int
+		if err := p.pool.QueryRow(ctx, `SELECT COUNT(*) FROM agent_traces`).Scan(&traceCount); err == nil && traceCount == 0 {
+			for _, tr := range seed.Traces {
+				pid := projMap[tr.ProjectID]
+				if pid == 0 {
+					continue
+				}
+				var mID *int64
+				if tr.MessageID != nil {
+					if m, ok := msgMap[*tr.MessageID]; ok {
+						mID = &m
+					}
+				}
+				inJ, _ := json.Marshal(tr.Input)
+				outJ, _ := json.Marshal(tr.Output)
+				_, _ = p.pool.Exec(ctx, `
+					INSERT INTO agent_traces (project_id, message_id, step_order, tool_name, input_json, output_json, status, duration_ms, created_at)
+					VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+				`, pid, mID, tr.StepOrder, tr.ToolName, inJ, outJ, tr.Status, tr.Duration, tr.CreatedAt)
+			}
+		}
+
+		for _, rem := range seed.Reminders {
+			cid := coMap[rem.ChangeOrderID]
+			if cid == 0 {
+				continue
+			}
+			_, _ = p.pool.Exec(ctx, `
+				INSERT INTO reminders (change_order_id, scheduled_for, draft_message, status)
+				VALUES ($1,$2,$3,$4)
+			`, cid, rem.ScheduledFor, rem.DraftMessage, rem.Status)
+		}
+	}
+
+	var notifCount int
+	if err := p.pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications`).Scan(&notifCount); err == nil && notifCount == 0 {
+		for _, n := range seed.Notifications {
+			var pid *int64
+			if n.ProjectID != nil {
+				if m, ok := projMap[*n.ProjectID]; ok {
+					pid = &m
+				}
+			}
+			_, _ = p.pool.Exec(ctx, `
+				INSERT INTO notifications (project_id, title, body, kind, action_label, action_href, is_read, created_at)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+			`, pid, n.Title, n.Body, n.Kind, n.ActionLabel, n.ActionHref, n.IsRead, n.CreatedAt)
+		}
 	}
 
 	return nil

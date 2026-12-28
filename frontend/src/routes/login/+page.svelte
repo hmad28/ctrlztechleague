@@ -26,7 +26,7 @@
 					method: 'POST',
 					body: JSON.stringify({ email, password })
 				});
-				session.setUser(res.user);
+				session.login(res.user, res.token, rememberMe);
 			} else {
 				if (!agreeTerms) {
 					errorMsg = 'Centang persetujuan Syarat & Ketentuan terlebih dahulu.';
@@ -37,7 +37,7 @@
 					method: 'POST',
 					body: JSON.stringify({ full_name: fullName, studio_name: fullName, email, password })
 				});
-				session.setUser(res.user);
+				session.login(res.user, res.token, rememberMe);
 			}
 			await goto('/projects');
 		} catch (err) {
@@ -52,7 +52,7 @@
 		loading = true;
 		try {
 			const res = await api<{ user: User; token: string }>('/api/auth/demo', { method: 'POST' });
-			session.setUser(res.user);
+			session.login(res.user, res.token, rememberMe);
 		} catch {
 			// Fallback to local demo profile if backend unreachable
 		} finally {
@@ -61,6 +61,8 @@
 		}
 	}
 </script>
+
+<svelte:head><title>{mode === 'login' ? 'Masuk' : 'Daftar Akun'} · Takar.in</title></svelte:head>
 
 {#snippet switcher(m: 'login' | 'register', label: string)}
 	<button

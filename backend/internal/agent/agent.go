@@ -17,24 +17,40 @@ import (
 )
 
 type Service struct {
-	apiKey string
-	model  string
+	apiKey  string
+	model   string
+	limiter *RateLimiter
 }
 
 func NewService(apiKey, model string) *Service {
+	return NewServiceWithLimits(apiKey, model, 10, 200, 5)
+}
+
+func NewServiceWithLimits(apiKey, model string, globalRPM, globalRPD, perIPRPM int) *Service {
 	if model == "" {
 		model = "gemini-3.5-flash-lite"
 	}
-	return &Service{apiKey: apiKey, model: model}
+	return &Service{
+		apiKey:  apiKey,
+		model:   model,
+		limiter: NewRateLimiter(globalRPM, globalRPD, perIPRPM),
+	}
 }
 
 func (s *Service) HasGemini() bool {
 	return strings.TrimSpace(s.apiKey) != ""
 }
 
+func (s *Service) QuotaStats() RateLimitStats {
+	if s.limiter == nil {
+		return RateLimitStats{}
+	}
+	return s.limiter.Stats()
+}
+
 // ExtractScope implements Tool 1: extract_scope
 func (s *Service) ExtractScope(ctx context.Context, rawBrief string, contractValue int64, category string) models.ScopeExtractionResult {
-	if s.HasGemini() {
+	if s.HasGemini() && s.limiter.Allow(clientIPFromContext(ctx)) {
 		if res, err := s.extractScopeGemini(ctx, rawBrief, contractValue, category); err == nil {
 			res.Source = "gemini"
 			return res
@@ -169,7 +185,7 @@ type ClassificationResult struct {
 
 // ClassifyAndEstimate implements Tools 2 & 3 analysis via Gemini (with deterministic fallback).
 func (s *Service) ClassifyAndEstimate(ctx context.Context, project models.Project, clientMessage string) ClassificationResult {
-	if s.HasGemini() {
+	if s.HasGemini() && s.limiter.Allow(clientIPFromContext(ctx)) {
 		if res, err := s.classifyGemini(ctx, project, clientMessage); err == nil {
 			res.Source = "gemini"
 			return res

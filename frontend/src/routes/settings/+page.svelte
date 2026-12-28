@@ -3,7 +3,7 @@
 	import AppShell from '#lib/components/AppShell.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { api } from '#lib/api.ts';
+	import { api, apiUpload } from '#lib/api.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import type { WorkspaceSettings } from '#lib/types.ts';
 
@@ -44,12 +44,11 @@
 			});
 			settings = updated;
 			session.settings = updated;
-			session.user = {
-				...session.user,
+			session.updateUser({
 				full_name: updated.full_name,
 				studio_name: updated.studio_name,
 				email: updated.email
-			};
+			});
 			editingAccount = false;
 			editingWorkspace = false;
 			savedMsg = '✓ Perubahan tersimpan';
@@ -59,19 +58,37 @@
 		}
 	}
 
-	function handleImageUpload(field: 'avatar_url' | 'studio_logo_url', e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+	async function handleImageUpload(field: 'avatar_url' | 'studio_logo_url', e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
 		if (!file) return;
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result === 'string') {
-				settings[field] = reader.result;
-				save();
-			}
-		};
-		reader.readAsDataURL(file);
+		input.value = '';
+		if (file.size > 3 * 1024 * 1024) {
+			savedMsg = 'Gagal: ukuran gambar maksimal 3 MB';
+			return;
+		}
+		const formData = new FormData();
+		formData.append('kind', field === 'studio_logo_url' ? 'logo' : 'avatar');
+		formData.append('file', file);
+		savedMsg = 'Mengunggah ke R2...';
+		try {
+			const res = await apiUpload<{ settings: WorkspaceSettings }>('/api/uploads/profile', formData);
+			settings = res.settings;
+			session.settings = res.settings;
+			session.updateUser({
+				full_name: res.settings.full_name,
+				studio_name: res.settings.studio_name,
+				email: res.settings.email
+			});
+			savedMsg = '✓ Foto tersimpan di Cloudflare R2';
+			setTimeout(() => (savedMsg = ''), 2500);
+		} catch (err) {
+			savedMsg = `Gagal: ${err instanceof Error ? err.message : 'gagal mengunggah ke R2'}`;
+		}
 	}
 </script>
+
+<svelte:head><title>Pengaturan · Takar.in</title></svelte:head>
 
 {#snippet editButton(editing: boolean, start: () => void)}
 	{#if editing}

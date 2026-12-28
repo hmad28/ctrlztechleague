@@ -29,8 +29,8 @@
 <body>
   <header>
     <div>
-      <h1>Takar.in — PostgreSQL Schema (Migrations 001–003)</h1>
-      <div class="sub">8 tabel inti untuk Rate Card, Workspace 3-Kolom, 7 Tools Agent Trace, Approval Gate &amp; Notifikasi</div>
+      <h1>Takar.in — PostgreSQL Schema (Migrations 001–005)</h1>
+      <div class="sub">11 tabel untuk Rate Card, Workspace 3-Kolom, 7 Tools Agent Trace, Approval Gate, Kalender, Notifikasi, User, dan R2 Media</div>
       <div class="sub" style="margin-top:6px;font-style:italic;color:#94a3b8;">"jika kamu adalah seorang developer yg baru membaca ini, maka janganlah tertanam satu sesalpun dihatimu, ini adalah kode yang developer sebelumnya sendiri tidak tahu bagaimana dia bisa berjalan dan bagaimana dia bisa tiba tiba error"</div>
     </div>
     <nav class="nav">
@@ -42,14 +42,26 @@
 
   <main class="grid">
     <section class="card">
-      <div class="card-head"><span class="tbl">studio_profiles</span><span class="badge">Master Profil &amp; Kalender</span></div>
+      <div class="card-head"><span class="tbl">workspace_settings</span><span class="badge">Profil Studio &amp; Syarat Bayar</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">INT (CHECK id = 1)</td></tr>
+        <tr><td class="col">full_name, studio_name, email</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">whatsapp_business, timezone</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">default_payment_terms</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">avatar_url, avatar_key</td><td class="type">TEXT (R2)</td></tr>
+        <tr><td class="col">studio_logo_url, studio_logo_key</td><td class="type">TEXT (R2)</td></tr>
+        <tr><td class="col">google_calendar_connected</td><td class="type">BOOLEAN</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">users</span><span class="badge">Akun Freelancer &amp; Demo</span></div>
       <table>
         <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
-        <tr><td class="col">slug</td><td class="type">TEXT UNIQUE</td></tr>
-        <tr><td class="col">studio_name, owner_name, email</td><td class="type">TEXT</td></tr>
-        <tr><td class="col">whatsapp, timezone, payment_terms</td><td class="type">TEXT</td></tr>
-        <tr><td class="col">calendar_connected</td><td class="type">BOOLEAN</td></tr>
-        <tr><td class="col">busy_slots_json</td><td class="type">JSONB</td></tr>
+        <tr><td class="col">full_name, studio_name</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">email</td><td class="type">TEXT UNIQUE</td></tr>
+        <tr><td class="col">password_hash, is_demo</td><td class="type">TEXT (bcrypt), BOOLEAN</td></tr>
+        <tr><td class="col">created_at</td><td class="type">TIMESTAMPTZ</td></tr>
       </table>
     </section>
 
@@ -58,7 +70,7 @@
       <table>
         <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
         <tr><td class="col">service_name</td><td class="type">TEXT UNIQUE</td></tr>
-        <tr><td class="col">pricing_mode</td><td class="type">complexity_percent | flat | effort_rate</td></tr>
+        <tr><td class="col">pricing_mode</td><td class="type">complexity_percent | complexity_flat | effort_rate</td></tr>
         <tr><td class="col">rules_json</td><td class="type">JSONB</td></tr>
         <tr><td class="col">is_default</td><td class="type">BOOLEAN</td></tr>
       </table>
@@ -68,13 +80,14 @@
       <div class="card-head"><span class="tbl">projects</span><span class="badge">Proyek &amp; Scope Terkunci</span></div>
       <table>
         <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
-        <tr><td class="col">slug, is_demo</td><td class="type">TEXT UNIQUE, BOOLEAN</td></tr>
+        <tr><td class="col">slug</td><td class="type">TEXT UNIQUE</td></tr>
         <tr><td class="col"><span class="fk">FK</span>rate_card_id</td><td class="type">BIGINT -> rate_cards.id</td></tr>
         <tr><td class="col">title, client_name, client_whatsapp, category</td><td class="type">TEXT</td></tr>
-        <tr><td class="col">raw_brief, deliverables_json, excluded_items_json</td><td class="type">TEXT, JSONB</td></tr>
+        <tr><td class="col">raw_brief, deliverables_json, exclusions_json</td><td class="type">TEXT, JSONB</td></tr>
         <tr><td class="col">revision_quota, revisions_used</td><td class="type">INT</td></tr>
         <tr><td class="col">pricing_mode, rate_rules_json, hourly_rate</td><td class="type">TEXT, JSONB, BIGINT</td></tr>
         <tr><td class="col">initial_deadline, contract_value, status</td><td class="type">DATE, BIGINT, TEXT</td></tr>
+        <tr><td class="col">brief_file_url, brief_file_key</td><td class="type">TEXT (R2)</td></tr>
       </table>
     </section>
 
@@ -127,12 +140,23 @@
     </section>
 
     <section class="card">
-      <div class="card-head"><span class="tbl">notifications</span><span class="badge">Drawer Notifikasi Header</span></div>
+      <div class="card-head"><span class="tbl">calendar_slots</span><span class="badge">Jadwal Sibuk &amp; GCal</span></div>
       <table>
         <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
-        <tr><td class="col"><span class="fk">FK</span>project_id, change_order_id</td><td class="type">BIGINT</td></tr>
-        <tr><td class="col">kind</td><td class="type">client_response | reminder_due | scope_creep</td></tr>
-        <tr><td class="col">title, body, is_read</td><td class="type">TEXT, BOOLEAN</td></tr>
+        <tr><td class="col">title</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">start_date, end_date</td><td class="type">DATE</td></tr>
+        <tr><td class="col">source</td><td class="type">demo_schedule | google_calendar</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><span class="tbl">notifications</span><span class="badge">Pusat Notifikasi</span></div>
+      <table>
+        <tr><td class="col"><span class="pk">PK</span>id</td><td class="type">BIGSERIAL</td></tr>
+        <tr><td class="col"><span class="fk">FK</span>project_id</td><td class="type">BIGINT -> projects.id</td></tr>
+        <tr><td class="col">kind</td><td class="type">alert | info | success</td></tr>
+        <tr><td class="col">title, body</td><td class="type">TEXT</td></tr>
+        <tr><td class="col">action_label, action_href, is_read</td><td class="type">TEXT, TEXT, BOOLEAN</td></tr>
       </table>
     </section>
 

@@ -39,9 +39,9 @@ func main() {
 		log.Println("PostgreSQL terhubung dan siap")
 	}
 
-	agentSvc := agent.NewService(cfg.GeminiAPIKey, cfg.GeminiModel)
+	agentSvc := agent.NewServiceWithLimits(cfg.GeminiAPIKey, cfg.GeminiModel, cfg.GeminiRPM, cfg.GeminiRPD, 5)
 	if agentSvc.HasGemini() {
-		log.Printf("Gemini Agent aktif (%s)", cfg.GeminiModel)
+		log.Printf("Gemini Agent aktif (%s, limit=%d rpm / %d rpd)", cfg.GeminiModel, cfg.GeminiRPM, cfg.GeminiRPD)
 	} else {
 		log.Println("GEMINI_API_KEY kosong: menggunakan mode agen deterministik untuk demo")
 	}

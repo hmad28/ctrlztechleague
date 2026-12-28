@@ -7,6 +7,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/hmad28/ctrlztechleague/backend/internal/agent"
+	"github.com/hmad28/ctrlztechleague/backend/internal/config"
+	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 )
 
 func TestHealthWithoutDB(t *testing.T) {
@@ -123,6 +127,36 @@ func TestDocsAndStatusEndpoints(t *testing.T) {
 		if err != nil || resp.StatusCode != 200 {
 			t.Fatalf("GET %s failed: err=%v status=%d", path, err, resp.StatusCode)
 		}
+	}
+}
+
+func TestAIRateLimitMiddleware(t *testing.T) {
+	cfg := config.Config{
+		Port:              "8080",
+		FrontendOrigins:   []string{"http://localhost:5173"},
+		FrontendPublicURL: "http://localhost:5173",
+		AIHTTPRPM:         2,
+	}
+	app := NewWithDeps(nil, store.NewMemoryStore(), agent.NewService("", "gemini-3.5-flash-lite"), nil, cfg)
+
+	payload := `{"raw_brief":"Deal Rp3.000.000 untuk 1 video company profile 60 detik, maks 2x revisi","contract_value":3000000,"category":"Video Editing"}`
+	for i := 1; i <= 2; i++ {
+		req := httptest.NewRequest("POST", "/api/projects/extract-scope", strings.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := app.Test(req)
+		if err != nil || resp.StatusCode != 200 {
+			t.Fatalf("request %d expected 200, got err=%v status=%d", i, err, resp.StatusCode)
+		}
+	}
+
+	req := httptest.NewRequest("POST", "/api/projects/extract-scope", strings.NewReader(payload))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := app.Test(req)
+	if err != nil || resp.StatusCode != 429 {
+		t.Fatalf("3rd request expected 429 Too Many Requests, got err=%v status=%d", err, resp.StatusCode)
+	}
+	if resp.Header.Get("Retry-After") == "" {
+		t.Fatal("expected Retry-After header on 429 response")
 	}
 }
 
