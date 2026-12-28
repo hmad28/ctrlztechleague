@@ -181,6 +181,8 @@
 	}
 </script>
 
+<svelte:head><title>Setup Rate Card · Takar.in</title></svelte:head>
+
 {#snippet readonlyBox(label: string, value: string, mono = false)}
 	<div class="inset px-3.5 py-2.5">
 		<p class="text-[13px] text-muted">{label}</p>

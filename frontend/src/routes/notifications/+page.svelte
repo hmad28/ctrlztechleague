@@ -59,6 +59,8 @@
 	);
 </script>
 
+<svelte:head><title>Notifikasi · Takar.in</title></svelte:head>
+
 {#snippet group(title: string, list: NotificationItem[])}
 	{#if list.length > 0}
 		<h2 class="mt-5 mb-2 text-xs text-muted uppercase">{title}</h2>

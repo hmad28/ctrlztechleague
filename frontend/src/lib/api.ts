@@ -2,7 +2,17 @@ import { PUBLIC_API_BASE_URL } from '$app/env/public';
 
 export const API_BASE = PUBLIC_API_BASE_URL || 'http://localhost:8080';
 
-/** Panggil backend: api<T>('/api/health'). Melempar Error kalau status bukan 2xx. */
+export class ApiError extends Error {
+	constructor(
+		message: string,
+		readonly status: number
+	) {
+		super(message);
+		this.name = 'ApiError';
+	}
+}
+
+/** Panggil backend: api<T>('/api/health'). Melempar ApiError kalau status bukan 2xx. */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 	const res = await fetch(API_BASE + path, {
 		...init,
@@ -16,7 +26,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 		} catch {
 			msg = `${res.status} ${await res.text()}`;
 		}
-		throw new Error(msg);
+		throw new ApiError(msg, res.status);
 	}
 	return res.json() as Promise<T>;
 }

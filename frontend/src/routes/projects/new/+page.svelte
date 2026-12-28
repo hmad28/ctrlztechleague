@@ -144,6 +144,8 @@
 	}
 </script>
 
+<svelte:head><title>Proyek Baru · Takar.in</title></svelte:head>
+
 {#snippet stepCard(n: number, title: string, desc: string, badge: string, active: boolean, pct: number)}
 	<div class="card rounded-[1.25rem] p-4">
 		<div class="flex items-center gap-3">

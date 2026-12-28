@@ -44,12 +44,11 @@
 			});
 			settings = updated;
 			session.settings = updated;
-			session.user = {
-				...session.user,
+			session.updateUser({
 				full_name: updated.full_name,
 				studio_name: updated.studio_name,
 				email: updated.email
-			};
+			});
 			editingAccount = false;
 			editingWorkspace = false;
 			savedMsg = '✓ Perubahan tersimpan';
@@ -72,6 +71,8 @@
 		reader.readAsDataURL(file);
 	}
 </script>
+
+<svelte:head><title>Pengaturan · Takar.in</title></svelte:head>
 
 {#snippet editButton(editing: boolean, start: () => void)}
 	{#if editing}
