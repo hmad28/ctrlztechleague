@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { api } from '#lib/api.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import type { WorkspaceSettings } from '#lib/types.ts';
@@ -27,6 +29,11 @@
 			// fallback default
 		}
 	});
+
+	function formatPhone(raw: string): string {
+		const d = raw.replace(/\D/g, '');
+		return d.startsWith('62') ? `+62 ${d.slice(2, 5)}-${d.slice(5, 9)}-${d.slice(9)}` : raw;
+	}
 
 	async function save() {
 		savedMsg = 'Menyimpan...';
@@ -64,140 +71,105 @@
 		};
 		reader.readAsDataURL(file);
 	}
-
-	const initials = $derived(
-		settings.full_name
-			.split(' ')
-			.slice(0, 2)
-			.map((w) => w[0])
-			.join('')
-			.toUpperCase()
-	);
 </script>
 
+{#snippet editButton(editing: boolean, start: () => void)}
+	{#if editing}
+		<button type="button" onclick={save} class="btn btn-primary rounded-lg px-3.5 py-1.5">Simpan</button>
+	{:else}
+		<button type="button" onclick={start} class="btn btn-quiet rounded-lg px-3.5 py-1.5">Edit <Icon name="pencil" class="h-4 w-4" /></button>
+	{/if}
+{/snippet}
+
 <AppShell breadcrumb="Dashboard / Pengaturan">
-	<div class="card-surface mx-auto max-w-4xl p-5 sm:p-7">
+	<div class="card p-4 sm:p-8">
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h1 class="text-2xl font-extrabold tracking-tight text-[#0F172A]">Pengaturan</h1>
-			{#if savedMsg}
-				<span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-					{savedMsg}
-				</span>
-			{/if}
+			<h1 class="text-[22px] leading-7 font-medium">Pengaturan</h1>
+			{#if savedMsg}<span class="badge {savedMsg.startsWith('Gagal') ? 'tone-bad' : 'tone-ok'}" role="status">{savedMsg}</span>{/if}
 		</div>
 
-		<!-- Profile Header Card -->
-		<div class="mt-5 flex flex-col gap-4 rounded-2xl border border-[#E5E9F2] p-5 sm:flex-row sm:items-center sm:justify-between">
-			<div class="flex items-center gap-4">
-				{#if settings.avatar_url}
-					<img src={settings.avatar_url} alt={settings.full_name} class="h-14 w-14 rounded-full object-cover" />
-				{:else}
-					<div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-sky-400 text-base font-extrabold text-white">
-						{initials}
-					</div>
-				{/if}
-				<div>
-					<h2 class="text-base font-extrabold text-[#0F172A]">{settings.full_name}</h2>
-					<p class="text-xs text-slate-500">{settings.email}</p>
-					<p class="text-[11px] text-slate-400">{settings.studio_name} • Jakarta, WIB</p>
+		<section class="mt-4 flex flex-col gap-5 rounded-2xl border border-line p-5 lg:flex-row lg:items-center lg:justify-between lg:px-6">
+			<div class="flex items-center gap-5">
+				<Avatar class="h-[86px] w-[86px] border-2 border-line text-2xl" />
+				<div class="min-w-0">
+					<h2 class="text-lg font-medium">{settings.full_name}</h2>
+					<p class="truncate text-sm text-body">{settings.email}</p>
+					<p class="text-sm text-body">{settings.studio_name} • Jakarta, WIB</p>
 				</div>
 			</div>
-
-			<div class="flex flex-wrap items-center gap-2">
-				<button
-					type="button"
-					onclick={() => (editingAccount = true)}
-					class="rounded-full border border-[#E5E9F2] px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-				>
-					Edit ✎
-				</button>
-				<label class="cursor-pointer rounded-full bg-[#EFF6FF] px-4 py-1.5 text-xs font-semibold text-[#1D63ED] hover:bg-blue-100">
+			<div class="flex flex-wrap gap-2.5 lg:flex-1 lg:justify-between lg:pl-[8%]">
+				<button type="button" onclick={() => (editingAccount = true)} class="btn btn-quiet rounded-lg px-3.5">Edit <Icon name="pencil" class="h-4 w-4" /></button>
+				<label class="btn cursor-pointer rounded-lg border-[#a9c9f5] bg-[#eff6ff] px-3 text-brand-hover focus-within:outline-2 focus-within:outline-brand hover:bg-brand-soft">
 					Upload Foto Profil
-					<input type="file" accept="image/*" class="hidden" onchange={(e) => handleImageUpload('avatar_url', e)} />
+					<input type="file" accept="image/*" class="sr-only" onchange={(e) => handleImageUpload('avatar_url', e)} />
 				</label>
-				<label class="cursor-pointer rounded-full border border-[#E5E9F2] px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+				<label class="btn cursor-pointer rounded-lg border-[#dbe2ea] bg-[#f8fafc] px-3 text-[#1f2937] focus-within:outline-2 focus-within:outline-brand hover:border-brand">
 					Upload Logo Studio
-					<input type="file" accept="image/*" class="hidden" onchange={(e) => handleImageUpload('studio_logo_url', e)} />
+					<input type="file" accept="image/*" class="sr-only" onchange={(e) => handleImageUpload('studio_logo_url', e)} />
 				</label>
 			</div>
-		</div>
+		</section>
 
-		<!-- Account & Contact -->
-		<div class="mt-5 rounded-2xl border border-[#E5E9F2] p-5">
+		<section class="mt-5 rounded-2xl border border-line p-5 lg:p-6">
 			<div class="mb-4 flex items-center justify-between gap-2">
-				<h3 class="text-sm font-bold text-[#0F172A]">Pengaturan Akun &amp; Kontak</h3>
-				{#if editingAccount}
-					<button type="button" onclick={save} class="rounded-full bg-[#1D63ED] px-4 py-1.5 text-xs font-semibold text-white">
-						Simpan
-					</button>
-				{:else}
-					<button type="button" onclick={() => (editingAccount = true)} class="rounded-full border border-[#E5E9F2] px-3.5 py-1 text-xs font-semibold text-slate-700">
-						Edit ✎
-					</button>
-				{/if}
+				<h2 class="text-base font-medium">Pengaturan Akun &amp; Kontak</h2>
+				{@render editButton(editingAccount, () => (editingAccount = true))}
 			</div>
-
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
 				<div>
-					<label for="setFull" class="mb-1 block text-[11px] font-medium text-slate-500">Nama Lengkap</label>
-					<input id="setFull" type="text" readonly={!editingAccount} bind:value={settings.full_name} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2.5 text-xs font-medium {editingAccount ? 'bg-white focus:border-[#1D63ED]' : 'bg-slate-50 text-slate-700'} outline-none" />
+					<label for="setFull" class="label font-normal text-body">Nama Lengkap</label>
+					<input id="setFull" type="text" readonly={!editingAccount} bind:value={settings.full_name} class="field bg-white py-2.5 text-sm text-ink" />
 				</div>
 				<div>
-					<label for="setStudio" class="mb-1 block text-[11px] font-medium text-slate-500">Nama Studio / Brand</label>
-					<input id="setStudio" type="text" readonly={!editingAccount} bind:value={settings.studio_name} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2.5 text-xs font-medium {editingAccount ? 'bg-white focus:border-[#1D63ED]' : 'bg-slate-50 text-slate-700'} outline-none" />
+					<label for="setStudio" class="label font-normal text-body">Nama Studio / Brand</label>
+					<input id="setStudio" type="text" readonly={!editingAccount} bind:value={settings.studio_name} class="field bg-white py-2.5 text-sm text-ink" />
 				</div>
 				<div>
-					<label for="setEmail" class="mb-1 block text-[11px] font-medium text-slate-500">Email Akun</label>
-					<input id="setEmail" type="email" readonly={!editingAccount} bind:value={settings.email} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2.5 text-xs font-medium {editingAccount ? 'bg-white focus:border-[#1D63ED]' : 'bg-slate-50 text-slate-700'} outline-none" />
+					<label for="setEmail" class="label font-normal text-body">Email Akun</label>
+					<input id="setEmail" type="email" readonly={!editingAccount} bind:value={settings.email} class="field bg-white py-2.5 text-sm text-ink" />
 				</div>
 				<div>
-					<label for="setWA" class="mb-1 block text-[11px] font-medium text-slate-500">WhatsApp Bisnis</label>
-					<input id="setWA" type="text" readonly={!editingAccount} bind:value={settings.whatsapp_business} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2.5 font-mono text-xs font-medium {editingAccount ? 'bg-white focus:border-[#1D63ED]' : 'bg-slate-50 text-slate-700'} outline-none" />
+					<label for="setWA" class="label font-normal text-body">WhatsApp Bisnis</label>
+					{#if editingAccount}
+						<input id="setWA" type="text" inputmode="tel" bind:value={settings.whatsapp_business} class="field bg-white py-2.5 text-sm text-ink" />
+					{:else}
+						<input id="setWA" type="text" readonly value={formatPhone(settings.whatsapp_business)} class="field bg-white py-2.5 text-sm text-ink" />
+					{/if}
 				</div>
 			</div>
-		</div>
+		</section>
 
-		<!-- Workspace & Integrations -->
-		<div class="mt-5 rounded-2xl border border-[#E5E9F2] p-5">
+		<section class="mt-5 rounded-2xl border border-line p-5 lg:p-6">
 			<div class="mb-4 flex items-center justify-between gap-2">
-				<h3 class="text-sm font-bold text-[#0F172A]">Pengaturan Workspace &amp; Integrasi</h3>
-				{#if editingWorkspace}
-					<button type="button" onclick={save} class="rounded-full bg-[#1D63ED] px-4 py-1.5 text-xs font-semibold text-white">
-						Simpan
-					</button>
-				{:else}
-					<button type="button" onclick={() => (editingWorkspace = true)} class="rounded-full border border-[#E5E9F2] px-3.5 py-1 text-xs font-semibold text-slate-700">
-						Edit ✎
-					</button>
-				{/if}
+				<h2 class="text-base font-medium">Pengaturan Workspace &amp; Integrasi</h2>
+				{@render editButton(editingWorkspace, () => (editingWorkspace = true))}
 			</div>
-
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
 				<div>
-					<label for="setTz" class="mb-1 block text-[11px] font-medium text-slate-500">Zona Waktu</label>
-					<input id="setTz" type="text" readonly={!editingWorkspace} bind:value={settings.timezone} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2.5 text-xs font-medium {editingWorkspace ? 'bg-white focus:border-[#1D63ED]' : 'bg-slate-50 text-slate-700'} outline-none" />
+					<label for="setTz" class="label font-normal text-body">Zona Waktu</label>
+					<input id="setTz" type="text" readonly={!editingWorkspace} bind:value={settings.timezone} class="field bg-white py-2.5 text-sm text-ink" />
 				</div>
 				<div>
-					<p class="mb-1 text-[11px] font-medium text-slate-500">Google Calendar (read_calendar)</p>
-					<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E9F2] bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700">
-						<span>{settings.google_calendar_connected ? 'Terhubung ke Calendar v3' : 'Mode Jadwal Demo'}</span>
+					<p class="label font-normal text-body">Google Calendar (read_calendar)</p>
+					<div class="field flex flex-wrap items-center gap-x-1.5 bg-white py-2.5 text-sm text-ink">
+						<span>{settings.google_calendar_connected ? 'Terhubung ke Google Calendar' : 'Mode Jadwal Demo'} ·</span>
 						<button
 							type="button"
 							onclick={() => {
 								settings.google_calendar_connected = !settings.google_calendar_connected;
 								save();
 							}}
-							class="shrink-0 text-[11px] font-bold text-[#1D63ED] hover:underline"
+							class="text-brand hover:underline"
 						>
 							{settings.google_calendar_connected ? 'Putuskan' : 'Hubungkan Calendar'}
 						</button>
 					</div>
 				</div>
 				<div class="sm:col-span-2">
-					<label for="setTerms" class="mb-1 block text-[11px] font-medium text-slate-500">Syarat Pembayaran Default (Change Order)</label>
-					<input id="setTerms" type="text" readonly={!editingWorkspace} bind:value={settings.default_payment_terms} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2.5 text-xs font-medium {editingWorkspace ? 'bg-white focus:border-[#1D63ED]' : 'bg-slate-50 text-slate-700'} outline-none" />
+					<label for="setTerms" class="label font-normal text-body">Syarat Pembayaran Default (Change Order)</label>
+					<input id="setTerms" type="text" readonly={!editingWorkspace} bind:value={settings.default_payment_terms} class="field bg-white py-2.5 text-sm text-ink" />
 				</div>
 			</div>
-		</div>
+		</section>
 	</div>
 </AppShell>
