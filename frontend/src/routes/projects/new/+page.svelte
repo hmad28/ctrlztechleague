@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { api } from '#lib/api.ts';
 	import type { Project, RateCard, ScopeExtractionResult } from '#lib/types.ts';
 
@@ -143,351 +144,220 @@
 	}
 </script>
 
+{#snippet stepCard(n: number, title: string, desc: string, badge: string, active: boolean, pct: number)}
+	<div class="card rounded-[1.25rem] p-4">
+		<div class="flex items-center gap-3">
+			<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] {active ? 'bg-brand text-white' : 'bg-track text-muted'}">{n}</span>
+			<div class="min-w-0 flex-1">
+				<p class="text-[15px] leading-5 font-medium">{title}</p>
+				<p class="text-[13px] leading-4 text-muted">{desc}</p>
+			</div>
+			<span class="badge {active ? 'tone-accent' : 'tone-brand'}">{badge}</span>
+		</div>
+		<div class="mt-2.5 h-[5px] overflow-hidden rounded-full bg-track">
+			<div class="h-full rounded-full transition-[width] duration-500 {active ? 'bg-brand' : 'bg-accent'}" style="width:{pct}%"></div>
+		</div>
+	</div>
+{/snippet}
+
+{#snippet chips(list: string[], tone: string, remove: (i: number) => void)}
+	<div class="flex flex-wrap gap-2">
+		{#each list as item, i}
+			<span class="badge {tone}">
+				{item}
+				<button type="button" onclick={() => remove(i)} aria-label="Hapus {item}" class="-mr-1 rounded-full p-0.5 opacity-70 hover:opacity-100">
+					<Icon name="close" class="h-2.5 w-2.5" stroke={3} />
+				</button>
+			</span>
+		{/each}
+	</div>
+{/snippet}
+
 <AppShell breadcrumb="Dashboard / Proyek Baru">
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
-			<h1 class="text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
-				Buat Proyek &amp; Kunci Scope
-			</h1>
-			<p class="mt-1 text-xs text-slate-500 sm:text-sm">
-				Ekstrak brief dengan AI, lalu kunci batas scope sebelum proyek berjalan.
-			</p>
+			<h1 class="page-title">Buat Proyek &amp; Kunci Scope</h1>
+			<p class="mt-1 text-sm text-muted">Ekstrak brief dengan AI, lalu kunci batas scope sebelum proyek berjalan.</p>
 		</div>
-		<a
-			href="/projects"
-			class="inline-flex w-fit items-center rounded-full border border-[#1D63ED]/40 bg-white px-5 py-2 text-xs font-semibold text-[#1D63ED] hover:bg-blue-50"
-		>
-			← Kembali ke Daftar Proyek
+		<a href="/projects" class="btn btn-outline w-fit shrink-0">
+			<Icon name="arrow" class="h-3 w-3 rotate-180" stroke={2.2} />Kembali ke Daftar Proyek
 		</a>
 	</div>
 
-	<!-- Step Progress Header -->
-	<div class="mt-6 grid gap-4 md:grid-cols-2">
-		<div class="card-surface-sm p-4">
-			<div class="flex items-center justify-between gap-3">
-				<div class="flex items-center gap-3">
-					<span class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1D63ED] text-xs font-bold text-white">1</span>
-					<div>
-						<p class="text-xs font-bold text-[#0F172A]">Input Kesepakatan Awal</p>
-						<p class="text-[11px] text-slate-500">Isi deal awal dan tempel brief klien</p>
-					</div>
-				</div>
-				<span class="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-[#1D63ED]">Langkah Aktif</span>
-			</div>
-			<div class="mt-3 h-1 w-full rounded-full bg-slate-100">
-				<div class="h-full w-full rounded-full bg-[#1D63ED]"></div>
-			</div>
-		</div>
-
-		<div class="card-surface-sm p-4">
-			<div class="flex items-center justify-between gap-3">
-				<div class="flex items-center gap-3">
-					<span
-						class="flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold {extractedOnce
-							? 'bg-[#1D63ED] text-white'
-							: 'bg-slate-100 text-slate-500'}"
-					>
-						2
-					</span>
-					<div>
-						<p class="text-xs font-bold text-[#0F172A]">Verifikasi Scope AI (Approval Gate)</p>
-						<p class="text-[11px] text-slate-500">Tinjau deliverables, kuota, dan exclusions</p>
-					</div>
-				</div>
-				<span class="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-[#1D63ED]">Konfirmasi Scope</span>
-			</div>
-			<div class="mt-3 h-1 w-full rounded-full bg-slate-100">
-				<div class="h-full rounded-full bg-[#1D63ED] transition-all" style="width: {extractedOnce ? '100%' : '35%'}"></div>
-			</div>
-		</div>
+	<div class="mt-5 grid gap-3.5 md:grid-cols-2 lg:gap-5">
+		{@render stepCard(1, 'Input Kesepakatan Awal', 'Isi deal awal dan tempel brief klien', extractedOnce ? 'Selesai' : 'Langkah Aktif', true, 100)}
+		{@render stepCard(2, 'Verifikasi Scope AI (Approval Gate)', 'Tinjau deliverables, kuota, dan exclusions', 'Konfirmasi Scope', extractedOnce, extractedOnce ? 100 : 35)}
 	</div>
 
 	{#if errorMsg}
-		<div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
-			{errorMsg}
-		</div>
+		<div role="alert" class="tone-bad mt-4 rounded-2xl px-4 py-3 text-sm">{errorMsg}</div>
 	{/if}
 
-	<!-- Main 2-Column Wizard -->
-	<div class="mt-5 grid gap-5 lg:grid-cols-12">
-		<!-- Step 1 Form -->
-		<section class="card-surface p-5 sm:p-6 lg:col-span-7">
-			<div class="mb-5 flex items-center justify-between gap-2">
+	<div class="mt-3.5 grid gap-3.5 lg:mt-6 lg:gap-5 xl:grid-cols-[498fr_373fr]">
+		<section class="card p-5 sm:p-6">
+			<div class="mb-3 flex items-center justify-between gap-2">
 				<div>
-					<p class="text-[10px] font-bold uppercase tracking-wider text-[#1D63ED]">LANGKAH 1</p>
-					<h2 class="text-lg font-extrabold text-[#0F172A]">Input Kesepakatan Awal</h2>
+					<p class="num text-xs text-brand">LANGKAH 1</p>
+					<h2 class="card-title text-lg">Input Kesepakatan Awal</h2>
 				</div>
-				<span class="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#1D63ED]">
-					{extracting ? 'Mengekstrak...' : 'Siap Ekstraksi'}
-				</span>
+				<span class="badge tone-brand">{extracting ? 'Mengekstrak...' : 'Siap Ekstraksi'}</span>
 			</div>
 
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid gap-x-3.5 gap-y-3.5 sm:grid-cols-2">
 				<div>
-					<label for="rcSelect" class="mb-1.5 block text-xs font-semibold text-slate-700">Pilih Jasa / Rate Card</label>
-					<select
-						id="rcSelect"
-						bind:value={selectedRateCardId}
-						class="w-full rounded-xl border border-[#E5E9F2] bg-white px-3.5 py-2.5 text-xs font-medium outline-none focus:border-[#1D63ED]"
-					>
-						{#each rateCards as rc}
-							<option value={rc.id}>
-								{rc.service_name} ({rc.pricing_mode === 'complexity_percent'
-									? `Bobot ${rc.rules.minor_pct}/${rc.rules.moderate_pct}/${rc.rules.major_pct}%`
-									: rc.pricing_mode === 'complexity_flat'
-										? 'Flat Tier'
-										: `Rp${rc.rules.hourly_rate}/jam`})
-							</option>
-						{/each}
-					</select>
-				</div>
-				<div>
-					<label for="projTitle" class="mb-1.5 block text-xs font-semibold text-slate-700">Nama Proyek</label>
-					<input
-						id="projTitle"
-						type="text"
-						bind:value={title}
-						class="w-full rounded-xl border border-[#E5E9F2] bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#1D63ED]"
-					/>
-				</div>
-				<div>
-					<label for="clientName" class="mb-1.5 block text-xs font-semibold text-slate-700">Nama Klien</label>
-					<input
-						id="clientName"
-						type="text"
-						bind:value={clientName}
-						class="w-full rounded-xl border border-[#E5E9F2] bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#1D63ED]"
-					/>
-				</div>
-				<div>
-					<label for="clientWA" class="mb-1.5 block text-xs font-semibold text-slate-700">WhatsApp Klien (Opsional)</label>
-					<input
-						id="clientWA"
-						type="text"
-						bind:value={clientWhatsApp}
-						class="w-full rounded-xl border border-[#E5E9F2] bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#1D63ED]"
-					/>
-				</div>
-				<div>
-					<label for="contractVal" class="mb-1.5 block text-xs font-semibold text-slate-700">Nilai Kontrak Awal</label>
+					<label for="rcSelect" class="label">Pilih Jasa / Rate Card</label>
 					<div class="relative">
-						<span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-xs font-semibold text-slate-400">Rp</span>
+						<select id="rcSelect" bind:value={selectedRateCardId} class="field appearance-none pr-9">
+							{#each rateCards as rc (rc.id)}
+								<option value={rc.id}>
+									{rc.service_name} ({rc.pricing_mode === 'complexity_percent'
+										? `Bobot ${rc.rules.minor_pct}/${rc.rules.moderate_pct}/${rc.rules.major_pct}%`
+										: rc.pricing_mode === 'complexity_flat'
+											? 'Flat Tier'
+											: `Rp${rc.rules.hourly_rate}/jam`})
+								</option>
+							{/each}
+						</select>
+						<Icon name="chevron" class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted" />
+					</div>
+				</div>
+				<div>
+					<label for="projTitle" class="label">Nama Proyek</label>
+					<input id="projTitle" type="text" bind:value={title} class="field" />
+				</div>
+				<div>
+					<label for="clientName" class="label">Nama Klien</label>
+					<input id="clientName" type="text" bind:value={clientName} class="field" />
+				</div>
+				<div>
+					<label for="clientWA" class="label">WhatsApp Klien (Opsional)</label>
+					<input id="clientWA" type="text" inputmode="tel" bind:value={clientWhatsApp} class="field num font-medium" />
+				</div>
+				<div>
+					<label for="contractVal" class="label">Nilai Kontrak Awal</label>
+					<div class="relative">
+						<span class="num pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[13px] font-medium text-muted">Rp</span>
 						<input
 							id="contractVal"
-							type="number"
-							min="0"
-							step="50000"
-							bind:value={contractValue}
-							class="w-full rounded-xl border border-[#E5E9F2] bg-white py-2.5 pr-3.5 pl-9 font-mono text-xs font-bold outline-none focus:border-[#1D63ED]"
+							type="text"
+							inputmode="numeric"
+							value={Number(contractValue || 0).toLocaleString('id-ID')}
+							oninput={(e) => {
+								contractValue = Number(e.currentTarget.value.replace(/\D/g, ''));
+								e.currentTarget.value = contractValue.toLocaleString('id-ID');
+							}}
+							class="field num pl-9 text-[15px] text-ink"
 						/>
 					</div>
 				</div>
 				<div>
-					<label for="deadline" class="mb-1.5 block text-xs font-semibold text-slate-700">Deadline Awal</label>
-					<input
-						id="deadline"
-						type="date"
-						bind:value={initialDeadline}
-						class="w-full rounded-xl border border-[#E5E9F2] bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#1D63ED]"
-					/>
+					<label for="deadline" class="label">Deadline Awal</label>
+					<input id="deadline" type="date" bind:value={initialDeadline} class="field num text-ink" />
 				</div>
 			</div>
 
 			<div class="mt-4">
-				<div class="mb-1.5 flex items-center justify-between gap-2">
-					<label for="rawBrief" class="text-xs font-semibold text-slate-700">Tempel Chat Deal Awal / Brief Proyek</label>
-					<button
-						type="button"
-						onclick={fillQuickExample}
-						class="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold text-[#1D63ED] hover:bg-blue-100"
-					>
-						✦ Isi Contoh Teks Cepat
-					</button>
+				<div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+					<label for="rawBrief" class="text-[13px] font-medium">Tempel Chat Deal Awal / Brief Proyek</label>
+					<button type="button" onclick={fillQuickExample} class="badge tone-brand transition-colors hover:bg-[#dbe6fd]">✦ Isi Contoh Teks Cepat</button>
 				</div>
-				<div class="rounded-2xl border border-[#E5E9F2] bg-[#F8FAFC] p-3 focus-within:border-[#1D63ED] focus-within:bg-white">
-					<textarea
-						id="rawBrief"
-						rows="4"
-						bind:value={rawBrief}
-						class="w-full resize-none bg-transparent text-xs leading-relaxed text-slate-700 outline-none"
-					></textarea>
-					<label class="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-[#1D63ED]">
-						<span>↑ Seret file brief (.pdf, .txt)</span>
-						<input type="file" accept=".txt,.md,.pdf" class="hidden" onchange={handleFileUpload} />
+				<div class="field py-3">
+					<textarea id="rawBrief" rows="3" bind:value={rawBrief} class="w-full resize-none bg-transparent leading-snug text-body outline-none"></textarea>
+					<label class="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-muted hover:text-brand">
+						<Icon name="arrow" class="h-3 w-3 -rotate-90" stroke={2} />Seret file brief (.pdf, .txt)
+						<input type="file" accept=".txt,.md,.pdf" class="sr-only" onchange={handleFileUpload} />
 					</label>
 				</div>
 			</div>
 
 			<div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-				<a href="/projects" class="rounded-full border border-[#E5E9F2] px-5 py-2.5 text-center text-xs font-semibold text-slate-600 hover:bg-slate-50">
-					Batal
-				</a>
-				<button
-					type="button"
-					onclick={runExtractScope}
-					disabled={extracting}
-					class="rounded-full bg-[#1D63ED] px-6 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1752C7] disabled:opacity-60"
-				>
+				<a href="/projects" class="btn btn-quiet">Batal</a>
+				<button type="button" onclick={runExtractScope} disabled={extracting} class="btn btn-primary px-5">
 					{extracting ? 'Menjalankan extract_scope...' : 'Ekstrak Scope dengan Agen AI'}
 				</button>
 			</div>
 		</section>
 
-		<!-- Step 2 Verification Panel -->
-		<section class="card-surface flex flex-col p-5 sm:p-6 lg:col-span-5">
-			<div class="mb-4 flex items-center justify-between gap-2">
+		<section class="card flex flex-col p-5 sm:p-6">
+			<div class="mb-3 flex items-center justify-between gap-2">
 				<div>
-					<p class="text-[10px] font-bold uppercase tracking-wider text-[#1D63ED]">LANGKAH 2</p>
-					<h2 class="text-lg font-extrabold text-[#0F172A]">Verifikasi Scope AI</h2>
+					<p class="num text-xs text-brand">LANGKAH 2</p>
+					<h2 class="card-title text-lg">Verifikasi Scope AI</h2>
 				</div>
-				<span class="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
-					✓ Konfirmasi Scope
-				</span>
+				<span class="badge tone-ok"><Icon name="check" class="h-3 w-3" stroke={2.6} />Konfirmasi Scope</span>
 			</div>
 
-			<div class="rounded-xl bg-[#EFF6FF] px-3.5 py-2.5 text-[11px] text-slate-600">
-				<code class="font-mono font-semibold text-[#1D63ED]">extract_scope</code>
-				<span class="ml-1.5">
-					Edit hasil ekstraksi sebelum scope dikunci.{extractSource ? ` (${extractSource})` : ''}
-				</span>
-			</div>
+			<p class="rounded-xl bg-brand-soft px-3 py-2 text-[13px] text-brand-deep">
+				<code class="num mr-1.5 text-xs text-brand">extract_scope</code>Edit hasil ekstraksi sebelum scope dikunci.{extractSource ? ` (${extractSource})` : ''}
+			</p>
 
-			<!-- Deliverables -->
-			<div class="mt-5">
-				<div class="mb-2 flex items-center justify-between">
-					<span class="text-xs font-bold text-[#0F172A]">Daftar Deliverables (Dalam Deal)</span>
-					<button type="button" onclick={() => (addingDeliverable = !addingDeliverable)} class="text-xs font-semibold text-[#1D63ED]">
-						+ Tambah
-					</button>
+			<div class="mt-4">
+				<div class="mb-1.5 flex items-center justify-between text-[13px] font-medium">
+					<span>Daftar Deliverables (Dalam Deal)</span>
+					<button type="button" onclick={() => (addingDeliverable = !addingDeliverable)} class="text-brand hover:underline">+ Tambah</button>
 				</div>
-				<div class="flex flex-wrap gap-2">
-					{#each deliverables as d, i}
-						<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
-							{d}
-							<button
-								type="button"
-								onclick={() => (deliverables = deliverables.filter((_, idx) => idx !== i))}
-								class="text-emerald-500 hover:text-emerald-900"
-								aria-label="Hapus deliverable"
-							>
-								×
-							</button>
-						</span>
-					{/each}
-				</div>
+				{@render chips(deliverables, 'tone-ok', (i) => (deliverables = deliverables.filter((_, idx) => idx !== i)))}
 				{#if addingDeliverable}
-					<div class="mt-2 flex gap-2">
-						<input
-							type="text"
-							bind:value={newDeliverable}
-							placeholder="Tambah deliverable..."
-							class="flex-1 rounded-xl border border-[#E5E9F2] px-3 py-1.5 text-xs outline-none focus:border-[#1D63ED]"
-							onkeydown={(e) => e.key === 'Enter' && addDeliverable()}
-						/>
-						<button type="button" onclick={addDeliverable} class="rounded-xl bg-[#1D63ED] px-3 py-1.5 text-xs font-semibold text-white">
-							OK
-						</button>
+					<div class="mt-2.5 flex gap-2">
+						<input type="text" bind:value={newDeliverable} placeholder="Tambah deliverable..." aria-label="Deliverable baru" class="field" onkeydown={(e) => e.key === 'Enter' && addDeliverable()} />
+						<button type="button" onclick={addDeliverable} class="btn btn-primary">OK</button>
 					</div>
 				{/if}
 			</div>
 
-			<!-- Revision Quota Stepper -->
-			<div class="mt-5 flex items-center justify-between rounded-2xl border border-[#E5E9F2] p-3.5">
+			<div class="inset mt-4 flex items-center justify-between px-3.5 py-3">
 				<div>
-					<p class="text-xs font-bold text-[#0F172A]">Kuota Revisi Maksimal</p>
-					<p class="text-[11px] text-slate-500">Di atas kuota = Change Order</p>
+					<p class="text-[13px] font-medium">Kuota Revisi Maksimal</p>
+					<p class="text-[13px] text-muted">Di atas kuota = Change Order</p>
 				</div>
-				<div class="flex items-center gap-2 rounded-full bg-slate-50 px-2 py-1 border border-[#E5E9F2]">
-					<button
-						type="button"
-						onclick={() => (revisionQuota = Math.max(0, revisionQuota - 1))}
-						class="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-700 shadow-2xs"
-					>
-						-
-					</button>
-					<span class="w-6 text-center font-mono text-sm font-extrabold text-[#0F172A]">{revisionQuota}</span>
-					<button
-						type="button"
-						onclick={() => (revisionQuota += 1)}
-						class="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold text-[#1D63ED] shadow-2xs"
-					>
-						+
-					</button>
+				<div class="flex items-center rounded-full border border-line bg-white px-1">
+					<button type="button" onclick={() => (revisionQuota = Math.max(0, revisionQuota - 1))} aria-label="Kurangi kuota" class="h-8 w-7 text-lg text-muted hover:text-brand">-</button>
+					<span class="w-6 text-center font-semibold" aria-live="polite">{revisionQuota}</span>
+					<button type="button" onclick={() => (revisionQuota += 1)} aria-label="Tambah kuota" class="h-8 w-7 text-lg text-brand">+</button>
 				</div>
 			</div>
 
-			<!-- Exclusions -->
-			<div class="mt-5">
-				<div class="mb-2 flex items-center justify-between">
-					<span class="text-xs font-bold text-[#0F172A]">Di Luar Kesepakatan (Exclusions)</span>
-					<button type="button" onclick={() => (addingExclusion = !addingExclusion)} class="text-xs font-semibold text-[#1D63ED]">
-						+ Tambah
-					</button>
+			<div class="mt-4 mb-6">
+				<div class="mb-1.5 flex items-center justify-between text-[13px] font-medium">
+					<span>Di Luar Kesepakatan (Exclusions)</span>
+					<button type="button" onclick={() => (addingExclusion = !addingExclusion)} class="text-brand hover:underline">+ Tambah</button>
 				</div>
-				<div class="flex flex-wrap gap-2">
-					{#each exclusions as ex, i}
-						<span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-800">
-							{ex}
-							<button
-								type="button"
-								onclick={() => (exclusions = exclusions.filter((_, idx) => idx !== i))}
-								class="text-amber-500 hover:text-amber-900"
-								aria-label="Hapus exclusion"
-							>
-								×
-							</button>
-						</span>
-					{/each}
-				</div>
+				{@render chips(exclusions, 'tone-warn', (i) => (exclusions = exclusions.filter((_, idx) => idx !== i)))}
 				{#if addingExclusion}
-					<div class="mt-2 flex gap-2">
-						<input
-							type="text"
-							bind:value={newExclusion}
-							placeholder="Tambah batasan exclusion..."
-							class="flex-1 rounded-xl border border-[#E5E9F2] px-3 py-1.5 text-xs outline-none focus:border-[#1D63ED]"
-							onkeydown={(e) => e.key === 'Enter' && addExclusion()}
-						/>
-						<button type="button" onclick={addExclusion} class="rounded-xl bg-[#1D63ED] px-3 py-1.5 text-xs font-semibold text-white">
-							OK
-						</button>
+					<div class="mt-2.5 flex gap-2">
+						<input type="text" bind:value={newExclusion} placeholder="Tambah batasan..." aria-label="Exclusion baru" class="field" onkeydown={(e) => e.key === 'Enter' && addExclusion()} />
+						<button type="button" onclick={addExclusion} class="btn btn-primary">OK</button>
 					</div>
 				{/if}
 			</div>
 
-			<button
-				type="button"
-				onclick={saveProject}
-				disabled={saving}
-				class="mt-6 w-full rounded-full bg-[#1D63ED] py-3 text-xs font-bold text-white shadow-sm hover:bg-[#1752C7] disabled:opacity-60"
-			>
+			<button type="button" onclick={saveProject} disabled={saving} class="btn btn-primary mt-auto w-full">
 				{saving ? 'Menyimpan...' : 'Simpan & Mulai Pantau Chat'}
 			</button>
 		</section>
 	</div>
 
-	<!-- Bottom Auto-Active Tools Card -->
-	<section class="card-surface mt-5 p-5">
-		<div class="mb-4 flex items-center justify-between gap-2">
+	<section class="card mt-3.5 p-5 sm:p-6 lg:mt-6">
+		<div class="mb-3 flex items-center justify-between gap-2">
 			<div>
-				<h3 class="text-sm font-bold text-[#0F172A]">Proteksi Agen AI yang Otomatis Aktif</h3>
-				<p class="text-[11px] text-slate-500">Otomatis aktif setelah scope dikunci.</p>
+				<h2 class="card-title">Proteksi Agen AI yang Otomatis Aktif</h2>
+				<p class="text-[13px] text-muted">Otomatis aktif setelah scope dikunci.</p>
 			</div>
-			<span class="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-[#1D63ED]">3 Tool Aktif</span>
+			<span class="badge tone-brand">3 Tool Aktif</span>
 		</div>
-		<div class="grid gap-3 md:grid-cols-3">
+		<div class="grid gap-3.5 md:grid-cols-3">
 			{#each [
-				{ code: 'classify_request', badge: 'Tool 01', cls: 'bg-blue-50 text-[#1D63ED]', title: 'Deteksi Chat Klien', desc: 'Deteksi chat IN_SCOPE & OUT_OF_SCOPE.' },
-				{ code: 'estimate_cost + read_calendar', badge: 'Tool 02', cls: 'bg-sky-50 text-sky-700', title: 'Estimasi Tarif & Jadwal', desc: 'Hitung biaya Rate Card & jadwal kalender.' },
-				{ code: 'approval_gate', badge: 'Approval Gate', cls: 'bg-emerald-50 text-emerald-700', title: 'Persetujuan Manusia', desc: 'Tunggu ACC sebelum PDF & link WA dibuat.' }
-			] as item}
-				<div class="rounded-2xl border border-[#E5E9F2] bg-[#F8FAFC] p-4">
+				{ code: 'classify_request', badge: 'Tool 01', cls: 'tone-accent', title: 'Deteksi Chat Klien', desc: 'Deteksi chat IN_SCOPE & OUT_OF_SCOPE.' },
+				{ code: 'estimate_cost + read_calendar', badge: 'Tool 02', cls: 'tone-accent', title: 'Estimasi Tarif & Jadwal', desc: 'Hitung biaya Rate Card & jadwal kalender.' },
+				{ code: 'approval_gate', badge: 'Approval Gate', cls: 'tone-ok', title: 'Persetujuan Manusia', desc: 'Tunggu ACC sebelum PDF & link WA dibuat.' }
+			] as item (item.code)}
+				<div class="inset px-4 py-3.5">
 					<div class="flex items-center justify-between gap-2">
-						<code class="font-mono text-[11px] font-semibold text-[#1D63ED]">{item.code}</code>
-						<span class="rounded-full px-2 py-0.5 text-[10px] font-bold {item.cls}">{item.badge}</span>
+						<code class="num text-xs text-brand">{item.code}</code>
+						<span class="badge px-2 py-0.5 {item.cls}">{item.badge}</span>
 					</div>
-					<p class="mt-2 text-xs font-bold text-[#0F172A]">{item.title}</p>
-					<p class="mt-0.5 text-[11px] text-slate-500">{item.desc}</p>
+					<p class="mt-2 text-[15px] font-medium">{item.title}</p>
+					<p class="mt-0.5 text-[13px] text-muted">{item.desc}</p>
 				</div>
 			{/each}
 		</div>
