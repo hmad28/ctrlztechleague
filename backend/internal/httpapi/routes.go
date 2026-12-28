@@ -93,8 +93,11 @@ func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Serv
 			"store_mode":      s.repo.Mode(),
 			"gemini_enabled":  s.agent.HasGemini(),
 			"calendar_source": map[bool]string{true: "google_calendar", false: "demo_schedule"}[s.cfg.GoogleCalendarKey != ""],
+			"ai_rate_limit":   s.agent.QuotaStats(),
 		})
 	})
+
+	aiGuard := newIPBurstLimiter(s.cfg.AIHTTPRPM).middleware()
 
 	api.Post("/auth/demo", s.handleAuthDemo)
 	api.Post("/auth/login", s.handleAuthLogin)
@@ -103,12 +106,12 @@ func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Serv
 	api.Get("/dashboard", s.handleDashboard)
 
 	api.Get("/projects", s.handleListProjects)
-	api.Post("/projects/extract-scope", s.handleExtractScope)
+	api.Post("/projects/extract-scope", aiGuard, s.handleExtractScope)
 	api.Post("/projects", s.handleCreateProject)
 	api.Get("/projects/:id", s.handleGetProject)
 	api.Put("/projects/:id", s.handleUpdateProject)
-	api.Post("/projects/:id/messages", s.handlePostMessage)
-	api.Post("/projects/:id/rerun-trace", s.handleRerunTrace)
+	api.Post("/projects/:id/messages", aiGuard, s.handlePostMessage)
+	api.Post("/projects/:id/rerun-trace", aiGuard, s.handleRerunTrace)
 
 	api.Post("/change-orders/:id/decision", s.handleChangeOrderDecision)
 	api.Get("/change-orders/:id/pdf", s.handleChangeOrderPDF)
@@ -266,7 +269,8 @@ func (s *Server) handleExtractScope(c fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "teks brief proyek wajib diisi"})
 	}
 	start := time.Now()
-	res := s.agent.ExtractScope(c.Context(), body.RawBrief, body.ContractValue, body.Category)
+	aiCtx := agent.WithClientIP(c.Context(), c.IP())
+	res := s.agent.ExtractScope(aiCtx, body.RawBrief, body.ContractValue, body.Category)
 	duration := int(time.Since(start).Milliseconds())
 	if duration < 120 {
 		duration = 280
@@ -425,7 +429,8 @@ func (s *Server) handlePostMessage(c fiber.Ctx) error {
 
 	proj := detail.Project
 	start := time.Now()
-	analysis := s.agent.ClassifyAndEstimate(c.Context(), proj, content)
+	aiCtx := agent.WithClientIP(c.Context(), c.IP())
+	analysis := s.agent.ClassifyAndEstimate(aiCtx, proj, content)
 	classifyDur := int(time.Since(start).Milliseconds())
 	if classifyDur < 120 {
 		classifyDur = 360
@@ -595,7 +600,8 @@ func (s *Server) handleRerunTrace(c fiber.Ctx) error {
 	if lastMsg == nil {
 		return c.JSON(fiber.Map{"traces": detail.Traces})
 	}
-	analysis := s.agent.ClassifyAndEstimate(c.Context(), detail.Project, lastMsg.Content)
+	aiCtx := agent.WithClientIP(c.Context(), c.IP())
+	analysis := s.agent.ClassifyAndEstimate(aiCtx, detail.Project, lastMsg.Content)
 	tr, _ := s.repo.CreateTrace(c.Context(), models.AgentTrace{
 		ProjectID: detail.Project.ID,
 		MessageID: &lastMsg.ID,
