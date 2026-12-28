@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import Icon from '#lib/components/Icon.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import { api, apiUrl } from '#lib/api.ts';
 	import {
@@ -51,186 +52,115 @@
 	}
 </script>
 
-<div class="min-h-screen bg-[#F5F7FA]">
-	<!-- Clean Header -->
-	<header class="border-b border-[#E5E9F2] bg-white">
-		<div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
-			<div class="flex items-center gap-4">
-				<a href="/">
-					<Logo />
-				</a>
-				<span class="hidden border-l border-slate-200 pl-4 text-xs font-medium text-slate-500 sm:inline">
-					Halaman Persetujuan Klien
-				</span>
+<svelte:head><title>Persetujuan Change Order · Takar.in</title></svelte:head>
+
+<div class="min-h-screen bg-[#ededed]">
+	<header class="bg-white">
+		<div class="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-4 py-3 sm:px-10 lg:px-16">
+			<div class="flex items-center gap-7">
+				<a href="/" aria-label="Beranda Takar.in"><Logo class="w-[104px] sm:w-[116px]" /></a>
+				<span class="hidden border-l border-line pl-3 text-[13px] text-body md:inline">Halaman Persetujuan Klien</span>
 			</div>
-			<span class="rounded-full bg-[#EFF6FF] px-3.5 py-1 text-[11px] font-bold text-[#1D63ED]">
-				Tanpa Login · Dokumen Resmi
-			</span>
+			<span class="badge tone-brand">Tanpa Login<span class="hidden sm:inline">&nbsp;· Dokumen Resmi</span></span>
 		</div>
 	</header>
 
-	<main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+	<main class="mx-auto max-w-[1080px] px-3.5 py-5 sm:px-6 lg:py-11">
 		{#if loading}
-			<div class="mx-auto h-96 max-w-[640px] animate-pulse rounded-3xl bg-slate-200/70"></div>
+			<div class="mx-auto h-96 max-w-[640px] animate-pulse rounded-3xl bg-white/80" aria-busy="true" aria-label="Memuat dokumen"></div>
 		{:else if errorMsg || !doc}
-			<div class="card-surface mx-auto max-w-[520px] p-10 text-center">
-				<p class="text-4xl font-extrabold text-[#1D63ED]">404</p>
-				<h1 class="mt-2 text-lg font-extrabold text-[#0F172A]">Tautan Persetujuan Tidak Ditemukan</h1>
-				<p class="mt-2 text-xs text-slate-500">
-					{errorMsg || 'Tautan mungkin sudah kedaluwarsa atau salah ketik. Hubungi freelancer terkait untuk tautan terbaru.'}
-				</p>
-				<a href="/" class="mt-5 inline-block rounded-full bg-[#1D63ED] px-6 py-2.5 text-xs font-semibold text-white">
-					Kembali ke Takar.in
-				</a>
+			<div class="card mx-auto max-w-[520px] p-10 text-center">
+				<h1 class="text-xl font-medium">Tautan persetujuan tidak ditemukan</h1>
+				<p class="mt-2 text-sm text-muted">Tautan mungkin sudah kedaluwarsa atau salah ketik. Hubungi freelancer kamu untuk tautan terbaru.</p>
+				<a href="/" class="btn btn-primary mt-5">Kembali ke Takar.in</a>
 			</div>
 		{:else}
-			<div class="grid items-start gap-6 lg:grid-cols-12">
-				<!-- Main Approval Document -->
-				<div class="card-surface p-6 sm:p-7 lg:col-span-7">
-					<div class="flex flex-wrap items-start justify-between gap-2">
+			<div class="grid items-start gap-4 lg:grid-cols-[618fr_398fr] lg:gap-[30px]">
+				<section class="rounded-3xl bg-white p-5 sm:p-7">
+					<div class="flex flex-wrap items-center justify-between gap-2.5">
 						<div>
-							<h1 class="text-lg font-extrabold text-[#0F172A]">
-								{doc.studio_name} · {doc.freelancer_name}
-							</h1>
-							<p class="mt-0.5 font-mono text-[11px] text-slate-500">
-								{doc.document_number} · Terbit {formatDateShort(doc.issued_at)}
-							</p>
+							<h1 class="text-lg leading-6 font-medium">{doc.studio_name} · {doc.freelancer_name}</h1>
+							<p class="num text-xs font-medium text-body">{doc.document_number} · Terbit {formatDateShort(doc.issued_at)}</p>
 						</div>
-						<span
-							class="rounded-full px-3 py-1 text-[11px] font-bold {doc.client_status === 'accepted'
-								? 'bg-emerald-50 text-emerald-700'
-								: doc.client_status === 'declined'
-									? 'bg-rose-50 text-rose-600'
-									: 'bg-amber-50 text-amber-700'}"
-						>
-							{doc.client_status === 'accepted'
-								? '✓ Disetujui'
-								: doc.client_status === 'declined'
-									? 'Minta Diskusi'
-									: 'Menunggu Persetujuan'}
+						<span class="badge {doc.client_status === 'accepted' ? 'tone-go' : doc.client_status === 'declined' ? 'tone-bad' : 'tone-warn'}">
+							{doc.client_status === 'accepted' ? 'Disetujui' : doc.client_status === 'declined' ? 'Minta Diskusi' : 'Menunggu Persetujuan'}
 						</span>
 					</div>
 
-					<!-- Project Context Box -->
-					<div class="mt-5 rounded-2xl border border-[#E5E9F2] bg-[#F8FAFC] p-4">
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<p class="text-sm font-bold text-[#0F172A]">{doc.project_title}</p>
-							<span class="text-xs font-medium text-slate-500">{doc.client_name}</span>
+					<div class="inset mt-5 px-4 py-3.5">
+						<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+							<h2 class="text-[15px] font-medium">{doc.project_title}</h2>
+							<span class="text-[13px] text-body">{doc.client_name}</span>
 						</div>
-						<p class="mt-1.5 font-mono text-[11px] text-slate-500">
+						<p class="num mt-1.5 text-xs leading-5 font-medium text-body">
 							Kontrak Awal: {formatRupiah(doc.contract_value)} · Kuota Revisi: {doc.revisions_used}/{doc.revision_quota} Terpakai · Deadline Awal: {formatDateDayMonth(doc.initial_deadline)}
 						</p>
 					</div>
 
-					<!-- Summary -->
-					<div class="mt-6">
-						<h2 class="text-xs font-extrabold text-[#0F172A]">Permintaan Tambahan</h2>
-						<p class="mt-1.5 text-sm leading-relaxed text-slate-600">{doc.summary}</p>
-					</div>
+					<h2 class="mt-5 text-[15px] font-medium">Permintaan Tambahan</h2>
+					<p class="mt-2 text-[15px] leading-snug text-body">{doc.summary}</p>
 
-					<!-- Fee & Deadline Cards -->
-					<div class="mt-5 grid gap-3 sm:grid-cols-2">
-						<div class="rounded-2xl border border-[#E5E9F2] p-4">
-							<p class="text-[11px] text-slate-500">Biaya Tambahan</p>
-							<p class="mt-1 font-mono text-2xl font-extrabold text-[#1D63ED] tabular-nums">
-								{formatRupiah(doc.additional_fee)}
-							</p>
-							<p class="mt-1 text-[11px] text-slate-400">Estimasi ±{doc.estimated_hours} jam kerja</p>
+					<dl class="mt-3 grid gap-3.5 sm:grid-cols-2">
+						<div class="inset px-4 py-3">
+							<dt class="text-[13px] text-body">Biaya Tambahan</dt>
+							<dd class="num text-[22px] leading-7 text-brand">{formatRupiah(doc.additional_fee)}</dd>
+							<dd class="mt-0.5 text-[13px] text-body">Estimasi ±{doc.estimated_hours} jam kerja</dd>
 						</div>
-						<div class="rounded-2xl border border-[#E5E9F2] p-4">
-							<p class="text-[11px] text-slate-500">Penyesuaian Deadline</p>
-							<p class="mt-1 font-mono text-2xl font-extrabold text-[#0F172A] tabular-nums">
-								{formatDateShort(doc.proposed_deadline)}
-							</p>
-							<p class="mt-1 text-[11px] text-slate-400">
+						<div class="inset px-4 py-3">
+							<dt class="text-[13px] text-body">Penyesuaian Deadline</dt>
+							<dd class="num text-[22px] leading-7">{formatDateShort(doc.proposed_deadline)}</dd>
+							<dd class="mt-0.5 text-[13px] text-body">
 								Dari {formatDateDayMonth(doc.initial_deadline)}{doc.delay_days > 0 ? ` (+${doc.delay_days} hari)` : ''}
-							</p>
+							</dd>
 						</div>
-					</div>
+					</dl>
 
-					<p class="mt-5 text-[11px] text-slate-500">
-						Syarat pembayaran: {doc.payment_terms}
-					</p>
+					<p class="mt-3 text-[13px] text-body">Syarat pembayaran: {doc.payment_terms}</p>
 
-					<input
-						type="text"
-						bind:value={note}
-						placeholder="Catatan untuk freelancer (opsional)..."
-						class="mt-4 w-full rounded-xl border border-[#E5E9F2] bg-slate-50 px-4 py-2.5 text-xs outline-none focus:border-[#1D63ED] focus:bg-white"
-					/>
+					<input type="text" bind:value={note} placeholder="Catatan untuk freelancer (opsional)..." aria-label="Catatan untuk freelancer" class="field mt-5 py-2.5" />
 
-					<div class="mt-5 flex flex-col gap-2.5 sm:flex-row">
-						<a
-							href={apiUrl(doc.pdf_url)}
-							target="_blank"
-							rel="noreferrer"
-							class="rounded-full border border-[#1D63ED]/40 px-5 py-2.5 text-center text-xs font-bold text-[#1D63ED] hover:bg-blue-50"
-						>
-							Unduh PDF
-						</a>
-						<button
-							type="button"
-							disabled={submitting}
-							onclick={() => respond('declined')}
-							class="rounded-full border border-[#E5E9F2] bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-						>
-							Minta Diskusi
-						</button>
-						<button
-							type="button"
-							disabled={submitting}
-							onclick={() => respond('accepted')}
-							class="flex-1 rounded-full bg-[#1D63ED] px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#1752C7] disabled:opacity-60"
-						>
+					<div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row">
+						<a href={apiUrl(doc.pdf_url)} target="_blank" rel="noreferrer" class="btn btn-outline">Unduh PDF</a>
+						<button type="button" disabled={submitting} onclick={() => respond('declined')} class="btn btn-quiet">Minta Diskusi</button>
+						<button type="button" disabled={submitting} onclick={() => respond('accepted')} class="btn btn-primary flex-1 py-2.5 sm:py-2">
 							{submitting ? 'Menyimpan...' : 'Setuju Biaya & Deadline'}
 						</button>
 					</div>
-				</div>
+				</section>
 
-				<!-- Right Confirmation State Card (PDF Page 17) -->
-				<aside class="card-surface p-6 lg:col-span-5">
-					<div class="flex items-center justify-between gap-2">
-						<h2 class="text-sm font-extrabold text-[#0F172A]">State: Setelah Disetujui</h2>
-						<span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-[#1D63ED]">
-							{doc.client_status === 'accepted' ? 'Confirmed' : 'Pratinjau'}
-						</span>
-					</div>
-
-					<div class="mt-4 rounded-2xl bg-emerald-50 p-4">
-						<p class="text-sm font-extrabold text-emerald-700">✓ Persetujuan Tercatat</p>
-						<p class="mt-1 font-mono text-[11px] font-semibold text-emerald-600">
-							{doc.client_responded_at ? formatDateTimeWIB(doc.client_responded_at) : 'Menunggu klik persetujuan klien'}
+				<aside class="rounded-3xl bg-white p-5 sm:p-6">
+					{#if doc.client_status === 'accepted'}
+						<div class="flex items-center justify-between gap-2">
+							<h2 class="card-title">Tanda Terima</h2>
+							<span class="badge tone-brand">Confirmed</span>
+						</div>
+						<div class="mt-4 rounded-2xl bg-ok-soft px-4 py-3 text-ok" role="status">
+							<p class="flex items-center gap-1.5 text-base font-medium"><Icon name="check" class="h-4 w-4" stroke={2.4} />Persetujuan Tercatat</p>
+							<p class="num text-xs">{formatDateTimeWIB(doc.client_responded_at)}</p>
+						</div>
+					{:else}
+						<div class="flex items-center justify-between gap-2">
+							<h2 class="card-title">Ringkasan Persetujuan</h2>
+							<span class="badge {doc.client_status === 'declined' ? 'tone-bad' : 'tone-brand'}">{doc.client_status === 'declined' ? 'Didiskusikan' : 'Belum disetujui'}</span>
+						</div>
+						<p class="mt-4 rounded-2xl bg-field px-4 py-3 text-[13px] leading-snug text-body">
+							{doc.client_status === 'declined'
+								? 'Permintaan diskusi sudah diteruskan ke freelancer. Kamu masih bisa menyetujui kapan saja.'
+								: 'Pengerjaan tambahan baru dimulai setelah kamu menyetujui biaya dan deadline ini.'}
 						</p>
-					</div>
+					{/if}
 
-					<div class="mt-5 space-y-3 text-xs">
-						<div class="flex justify-between">
-							<span class="text-slate-500">Dokumen</span>
-							<span class="font-mono font-bold text-[#0F172A]">{doc.document_number}</span>
-						</div>
-						<div class="flex justify-between">
-							<span class="text-slate-500">Biaya Disetujui</span>
-							<span class="font-mono font-bold text-[#1D63ED]">{formatRupiah(doc.additional_fee)}</span>
-						</div>
-						<div class="flex justify-between">
-							<span class="text-slate-500">Deadline Baru</span>
-							<span class="font-mono font-bold text-[#0F172A]">{formatDateShort(doc.proposed_deadline)}</span>
-						</div>
-						{#if doc.client_note}
-							<div class="rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600">
-								<strong>Catatan:</strong> "{doc.client_note}"
-							</div>
-						{/if}
-					</div>
-
-					<a
-						href={apiUrl(doc.pdf_url)}
-						target="_blank"
-						rel="noreferrer"
-						class="mt-6 block w-full rounded-full border border-[#1D63ED]/50 py-2.5 text-center text-xs font-bold text-[#1D63ED] hover:bg-blue-50"
-					>
-						Unduh Ulang PDF
-					</a>
+					<dl class="inset mt-4 space-y-2 px-3.5 py-3 text-[13px]">
+						<div class="flex justify-between gap-3"><dt class="text-body">Dokumen</dt><dd class="num">{doc.document_number}</dd></div>
+						<div class="flex justify-between gap-3"><dt class="text-body">{doc.client_status === 'accepted' ? 'Biaya Disetujui' : 'Biaya Tambahan'}</dt><dd class="num text-sm text-brand">{formatRupiah(doc.additional_fee)}</dd></div>
+						<div class="flex justify-between gap-3"><dt class="text-body">Deadline Baru</dt><dd class="num">{formatDateShort(doc.proposed_deadline)}</dd></div>
+					</dl>
+					{#if doc.client_note}
+						<p class="mt-3 text-[13px] text-body"><span class="font-medium text-ink">Catatan:</span> "{doc.client_note}"</p>
+					{/if}
+					{#if doc.client_status === 'accepted'}
+						<a href={apiUrl(doc.pdf_url)} target="_blank" rel="noreferrer" class="btn btn-outline mt-4 w-full">Unduh Ulang PDF</a>
+					{/if}
 				</aside>
 			</div>
 		{/if}

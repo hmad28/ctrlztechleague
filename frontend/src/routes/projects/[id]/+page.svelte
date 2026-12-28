@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { api, apiUrl } from '#lib/api.ts';
 	import {
 		buildDraftMessage,
@@ -148,7 +149,7 @@
 				detail.change_orders = [res.change_order, ...detail.change_orders];
 				syncEditorFromCOs(detail.change_orders);
 				actionToast = `Deteksi ${res.message.classification}: draf ${res.change_order.document_number} menunggu ACC kamu.`;
-				mobileTab = 'approval';
+				goToTab('approval');
 			} else {
 				if (detail.project.revisions_used < detail.project.revision_quota) {
 					detail.project.revisions_used += 1;
@@ -162,6 +163,21 @@
 			analyzing = false;
 		}
 	}
+
+	/** Di HP ketiga panel ditumpuk (sesuai Figma); tab bawah menggulir ke panel yang dipilih. */
+	function goToTab(tab: typeof mobileTab) {
+		mobileTab = tab;
+		if (window.innerWidth < 1024) {
+			document.getElementById(`panel-${tab}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+	}
+
+	const tierPct = $derived.by(() => {
+		const r = detail?.project.rate_rules;
+		if (!r || detail?.project.pricing_mode !== 'complexity_percent' || !pendingCO) return '';
+		const pct = { minor: r.minor_pct, moderate: r.moderate_pct, major: r.major_pct }[pendingCO.complexity_tier];
+		return ` (${pct}%)`;
+	});
 
 	async function rerunTrace() {
 		if (!detail) return;
@@ -286,9 +302,9 @@
 	}
 
 	function classBadge(cls: string | null): { text: string; style: string } {
-		if (cls === 'OUT_OF_SCOPE') return { text: 'Out of Scope', style: 'bg-rose-50 text-rose-600' };
-		if (cls === 'GRAY_AREA') return { text: 'Gray Area', style: 'bg-amber-50 text-amber-700' };
-		return { text: 'In Scope', style: 'bg-emerald-50 text-emerald-700' };
+		if (cls === 'OUT_OF_SCOPE') return { text: 'Out of Scope', style: 'tone-bad' };
+		if (cls === 'GRAY_AREA') return { text: 'Gray Area', style: 'tone-warn' };
+		return { text: 'In Scope', style: 'tone-go' };
 	}
 
 	function channelLabel(ch: string): string {
@@ -359,504 +375,325 @@
 	});
 </script>
 
+{#snippet panelHead(title: string, count: number)}
+	<div class="flex items-center gap-2.5">
+		<h2 class="flex-1 text-[15px] font-medium text-brand">{title}</h2>
+		<span class="num min-w-7 rounded-full bg-accent px-2 py-0.5 text-center text-xs">{count}</span>
+		<span class="flex gap-[3px]" aria-hidden="true">
+			{#each [0, 1, 2] as d (d)}<span class="h-[5px] w-[5px] rounded-full bg-[#9ca3af]"></span>{/each}
+		</span>
+	</div>
+{/snippet}
+
 <AppShell
 	breadcrumb={detail
 		? `Dashboard / Proyek Aktif / ${detail.project.title.split('(')[0].trim()}`
 		: 'Dashboard / Workspace'}
 >
 	{#if loading}
-		<div class="grid gap-4 lg:grid-cols-3">
-			<div class="h-96 animate-pulse rounded-2xl bg-slate-200/70"></div>
-			<div class="h-96 animate-pulse rounded-2xl bg-slate-200/70"></div>
-			<div class="h-96 animate-pulse rounded-2xl bg-slate-200/70"></div>
+		<div class="grid gap-5 lg:grid-cols-3" aria-busy="true" aria-label="Memuat workspace">
+			{#each [0, 1, 2] as i (i)}<div class="h-[520px] animate-pulse rounded-3xl bg-white/80"></div>{/each}
 		</div>
 	{:else if errorMsg || !detail}
-		<div class="card-surface p-8 text-center">
-			<p class="text-sm font-bold text-rose-600">{errorMsg || 'Proyek tidak ditemukan'}</p>
-			<a href="/projects" class="mt-4 inline-block rounded-full bg-[#1D63ED] px-5 py-2 text-xs font-semibold text-white">
-				Kembali ke Daftar Proyek
-			</a>
+		<div class="card p-10 text-center">
+			<p class="card-title">Workspace belum bisa dibuka</p>
+			<p class="mt-1 text-sm text-muted">{errorMsg || 'Proyek tidak ditemukan.'}</p>
+			<a href="/projects" class="btn btn-primary mt-4">Kembali ke Daftar Proyek</a>
 		</div>
 	{:else}
-		<!-- Workspace Header -->
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 			<div>
-				<h1 class="text-2xl font-extrabold tracking-tight text-[#0F172A]">
-					{detail.project.title}
-				</h1>
-				<p class="mt-0.5 text-xs text-slate-500">
+				<h1 class="text-[22px] leading-7 font-medium tracking-[-0.01em] text-balance">{detail.project.title}</h1>
+				<p class="text-[13px] text-muted">
 					{detail.project.client_name} · {detail.project.category} · Deal {formatRupiah(detail.project.contract_value)} · Batas {detail.project.revision_quota}x revisi
 				</p>
 			</div>
-			<button
-				type="button"
-				onclick={() => (showSettings = true)}
-				class="w-fit rounded-full border border-[#E5E9F2] bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-[#1D63ED] hover:text-[#1D63ED]"
-			>
-				Pengaturan Proyek
-			</button>
+			<button type="button" onclick={() => (showSettings = true)} class="btn btn-quiet w-fit shrink-0">Pengaturan Proyek</button>
 		</div>
 
 		{#if actionToast}
-			<div class="mt-4 flex items-center justify-between rounded-2xl border border-blue-200 bg-[#EFF6FF] px-4 py-2.5 text-xs font-medium text-[#1D63ED]">
+			<div class="tone-brand mt-4 flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[13px]" role="status">
 				<span>{actionToast}</span>
-				<button type="button" onclick={() => (actionToast = '')} class="font-bold">✕</button>
+				<button type="button" onclick={() => (actionToast = '')} aria-label="Tutup pesan"><Icon name="close" class="h-4 w-4" /></button>
 			</div>
 		{/if}
 
-		<!-- 3-Column Workspace (PDF Pages 15-16) -->
-		<div class="mt-5 grid gap-5 pb-20 lg:pb-0 xl:grid-cols-[34fr_30fr_36fr]">
-			<!-- COLUMN 1: Scope & Chat Monitor -->
-			<section class="card-surface flex flex-col p-4 {mobileTab !== 'chat' ? 'hidden lg:flex' : 'flex'}">
-				<div class="flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<h2 class="text-sm font-bold text-[#1D63ED]">Scope &amp; Chat</h2>
-						<span class="rounded-full bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1D63ED]">
-							{detail.messages.length + 1}
-						</span>
-					</div>
-					<span class="text-slate-400">•••</span>
-				</div>
+		<div class="pb-16 lg:pb-0">
+			<div class="mt-4 grid gap-3.5 lg:gap-5 xl:grid-cols-3">
+				<!-- Scope & Chat -->
+				<section id="panel-chat" class="card flex scroll-mt-20 flex-col p-4 xl:h-[526px]">
+					{@render panelHead('Scope & Chat', detail.messages.length + 1)}
 
-				<div class="relative mt-3">
-					<button
-						type="button"
-						onclick={() => (showSimPresets = !showSimPresets)}
-						class="w-full rounded-xl bg-[#93D5FA]/60 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#93D5FA]"
-					>
-						Simulasi Chat Klien
-					</button>
-					{#if showSimPresets}
-						<div class="absolute left-0 right-0 top-10 z-20 rounded-2xl border border-[#E5E9F2] bg-white p-2 shadow-xl">
-							{#each simPresets as sp}
-								<button
-									type="button"
-									onclick={() => sendMessage(sp.text, 'web_demo')}
-									class="block w-full rounded-xl px-3 py-2 text-left text-xs hover:bg-blue-50"
-								>
-									<p class="font-bold text-[#1D63ED]">{sp.label}</p>
-									<p class="text-[11px] text-slate-600">{sp.text}</p>
-								</button>
-							{/each}
-						</div>
-					{/if}
-				</div>
-
-				<!-- Locked Scope Summary Card -->
-				<div class="mt-3 rounded-2xl border border-[#E5E9F2] bg-[#F8FAFC] p-3.5">
-					<button
-						type="button"
-						onclick={() => (showScopeFull = !showScopeFull)}
-						class="w-full text-left"
-					>
-						<p class="text-xs font-medium text-slate-700">
-							{detail.project.deliverables.join(', ')}, maks {detail.project.revision_quota}x revisi
-						</p>
-						<div class="mt-2.5 flex items-center justify-between border-t border-slate-200/70 pt-2">
-							<span class="font-mono text-[11px] text-slate-500">
-								{detail.project.revisions_used}/{detail.project.revision_quota} revisi · Rate Card {detail.project.rate_rules?.moderate_pct ?? 20}%
-							</span>
-							<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-								Terkunci
-							</span>
-						</div>
-					</button>
-					{#if showScopeFull}
-						<div class="mt-2.5 space-y-1 border-t border-slate-200 pt-2 text-[11px] text-slate-600">
-							<p><strong>Exclusions:</strong> {detail.project.exclusions.join(', ') || '-'}</p>
-							<p><strong>Deadline Awal:</strong> {formatDateDayMonth(detail.project.initial_deadline)}</p>
-						</div>
-					{/if}
-				</div>
-
-				<!-- Chat Stream -->
-				<div class="mt-3 flex-1 space-y-3 overflow-y-auto max-h-[340px] pr-0.5">
-					{#each detail.messages as msg}
-						{@const badge = classBadge(msg.classification)}
-						<div class="rounded-2xl border border-[#E5E9F2] bg-white p-3.5">
-							<p class="text-xs font-medium leading-relaxed text-[#0F172A]">"{msg.content}"</p>
-							<div class="mt-2.5 flex items-center justify-between gap-2">
-								<span class="truncate text-[10px] text-slate-500">
-									{detail.project.client_name.replace(' (Fiktif)', '')} · {channelLabel(msg.channel)}
-								</span>
-								<span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold {badge.style}">
-									{badge.text}
-								</span>
+					<div class="relative mt-2.5">
+						<button type="button" aria-expanded={showSimPresets} onclick={() => (showSimPresets = !showSimPresets)} class="btn w-full rounded-lg bg-accent text-ink hover:bg-[#7fd0f3]">
+							Simulasi Chat Klien
+						</button>
+						{#if showSimPresets}
+							<div class="absolute inset-x-0 top-full z-20 mt-1.5 rounded-2xl border border-line bg-white p-1.5 shadow-soft">
+								{#each simPresets as sp (sp.label)}
+									<button type="button" onclick={() => sendMessage(sp.text, 'web_demo')} class="block w-full rounded-xl px-3 py-2 text-left text-[13px] hover:bg-brand-soft">
+										<span class="block font-medium text-brand">{sp.label}</span>
+										<span class="block text-body">{sp.text}</span>
+									</button>
+								{/each}
 							</div>
-						</div>
-					{/each}
-				</div>
-
-				<!-- Bottom Input -->
-				<form
-					class="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3"
-					onsubmit={(e) => {
-						e.preventDefault();
-						sendMessage(chatInput, 'wa_paste');
-					}}
-				>
-					<input
-						type="text"
-						bind:value={chatInput}
-						placeholder="Tempel chat WA klien..."
-						class="min-w-0 flex-1 rounded-full border border-[#E5E9F2] bg-slate-50 px-3.5 py-2 text-xs outline-none focus:border-[#1D63ED] focus:bg-white"
-					/>
-					<button
-						type="submit"
-						disabled={analyzing || !chatInput.trim()}
-						class="shrink-0 rounded-full bg-[#1D63ED] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1752C7] disabled:opacity-60"
-					>
-						{analyzing ? '...' : 'Analisis'}
-					</button>
-				</form>
-			</section>
-
-			<!-- COLUMN 2: Agent Trace -->
-			<section class="card-surface flex flex-col p-4 {mobileTab !== 'trace' ? 'hidden lg:flex' : 'flex'}">
-				<div class="flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<h2 class="text-sm font-bold text-[#1D63ED]">Agent Trace</h2>
-						<span class="rounded-full bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1D63ED]">
-							{detail.traces.length}
-						</span>
+						{/if}
 					</div>
-					<span class="text-slate-400">•••</span>
-				</div>
 
-				<button
-					type="button"
-					onclick={rerunTrace}
-					class="mt-3 w-full rounded-xl bg-[#93D5FA]/60 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#93D5FA]"
-				>
-					Jalankan Ulang Trace
-				</button>
-
-				<div class="mt-3 flex-1 space-y-3 overflow-y-auto max-h-[450px] pr-0.5">
-					{#each detail.traces.slice(-8) as tr}
-						{@const info = traceSummary(tr)}
-						{@const waiting = tr.status === 'waiting_approval'}
-						<div class="rounded-2xl border border-[#E5E9F2] bg-white p-3.5">
-							<button
-								type="button"
-								onclick={() => (expandedTraceId = expandedTraceId === tr.id ? null : tr.id)}
-								class="w-full text-left"
-							>
-								<p class="text-xs font-semibold text-[#0F172A]">{info.headline}</p>
-								<div class="my-2 h-1 w-full rounded-full bg-slate-100">
-									<div
-										class="h-full rounded-full {waiting ? 'w-3/4 bg-amber-500' : 'w-full bg-emerald-500'}"
-									></div>
-								</div>
-								<div class="flex items-center justify-between gap-2">
-									<code class="truncate font-mono text-[10px] text-slate-500">{info.meta}</code>
+					<div class="-mx-1 mt-4 min-h-0 flex-1 divide-y divide-line overflow-y-auto px-1">
+						<div class="pb-6">
+							<button type="button" aria-expanded={showScopeFull} onclick={() => (showScopeFull = !showScopeFull)} class="w-full text-left">
+								<span class="block text-[13px] leading-snug">{detail.project.deliverables.join(', ')}, maks {detail.project.revision_quota}x revisi</span>
+								<span class="mt-2 block h-1 overflow-hidden rounded-full bg-track">
 									<span
-										class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold {waiting
-											? 'bg-rose-50 text-rose-600'
-											: 'bg-slate-100 text-slate-600'}"
-									>
-										{waiting ? 'Menunggu ACC' : 'Selesai'}
-									</span>
-								</div>
+										class="block h-full rounded-full bg-brand transition-[width]"
+										style="width:{detail.project.revision_quota > 0 ? Math.min(100, (detail.project.revisions_used / detail.project.revision_quota) * 100) : 100}%"
+									></span>
+								</span>
+								<span class="mt-2.5 flex items-center justify-between gap-2">
+									<span class="num text-xs font-medium text-muted">{detail.project.revisions_used}/{detail.project.revision_quota} revisi · Rate Card {detail.project.rate_rules?.moderate_pct ?? 20}%</span>
+									<span class="badge tag tone-mute">Terkunci</span>
+								</span>
 							</button>
-							{#if expandedTraceId === tr.id}
-								<div class="mt-3 space-y-2 rounded-xl bg-slate-50 p-2.5 font-mono text-[10px] text-slate-600">
-									<p class="font-bold text-slate-800">Input ({tr.duration_ms}ms):</p>
-									<pre class="overflow-x-auto whitespace-pre-wrap">{JSON.stringify(tr.input, null, 2)}</pre>
-									<p class="font-bold text-slate-800">Output:</p>
-									<pre class="overflow-x-auto whitespace-pre-wrap">{JSON.stringify(tr.output, null, 2)}</pre>
+							{#if showScopeFull}
+								<div class="inset mt-3 space-y-1 px-3 py-2.5 text-[13px] text-body">
+									<p><span class="font-medium text-ink">Di luar scope:</span> {detail.project.exclusions.join(', ') || '-'}</p>
+									<p><span class="font-medium text-ink">Deadline awal:</span> {formatDateDayMonth(detail.project.initial_deadline)}</p>
 								</div>
 							{/if}
 						</div>
-					{/each}
-				</div>
-			</section>
-
-			<!-- COLUMN 3: Approval Gate -->
-			<section class="card-surface flex flex-col p-4 {mobileTab !== 'approval' ? 'hidden lg:flex' : 'flex'}">
-				<div class="flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<h2 class="text-sm font-bold text-[#1D63ED]">Approval Gate</h2>
-						<span class="rounded-full bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1D63ED]">
-							{pendingCO ? 1 : 0}
-						</span>
-					</div>
-					<span class="text-slate-400">•••</span>
-				</div>
-
-				{#if pendingCO}
-					<div class="mt-3 rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-600">
-						Sebelum Setuju · Belum terkirim
+						{#each detail.messages as msg (msg.id)}
+							{@const badge = classBadge(msg.classification)}
+							<div class="py-5">
+								<p class="text-[13px] leading-snug">"{msg.content}"</p>
+								<div class="mt-2 flex items-center justify-between gap-2">
+									<span class="truncate text-[13px] text-muted">{detail.project.client_name.replace(' (Fiktif)', '')} · {channelLabel(msg.channel)}</span>
+									<span class="badge tag {badge.style}">{badge.text}</span>
+								</div>
+							</div>
+						{/each}
 					</div>
 
-					<div class="mt-4 space-y-2.5 text-xs">
-						<div class="flex items-center justify-between">
-							<span class="text-slate-500">Bobot Pekerjaan</span>
-							<span class="font-bold text-[#0F172A]">
-								{tierLabel(pendingCO.complexity_tier)} ({detail.project.rate_rules?.moderate_pct ?? 20}%)
-							</span>
-						</div>
-						<div class="flex items-center justify-between gap-2">
-							<span class="text-slate-500">Estimasi Biaya Tambahan</span>
-							<input
-								type="number"
-								min="0"
-								step="50000"
-								bind:value={editFee}
-								aria-label="Biaya tambahan"
-								class="w-32 rounded-lg border border-transparent bg-transparent text-right font-mono text-sm font-extrabold text-[#1D63ED] outline-none focus:border-[#1D63ED] focus:bg-blue-50/40"
-							/>
-						</div>
-						<div class="flex items-center justify-between gap-2">
-							<span class="text-slate-500">Usulan Deadline Baru</span>
-							<div class="flex items-center gap-1.5">
-								<input
-									type="date"
-									bind:value={editDeadline}
-									aria-label="Usulan deadline baru"
-									class="rounded-lg border border-transparent bg-transparent text-right font-mono text-xs font-bold text-[#0F172A] outline-none focus:border-[#1D63ED]"
-								/>
-								{#if delayDays > 0}
-									<span class="font-mono text-[11px] font-bold text-slate-600">(+{delayDays} hr)</span>
+					<form
+						class="mt-3 flex items-center gap-2"
+						onsubmit={(e) => {
+							e.preventDefault();
+							sendMessage(chatInput, 'wa_paste');
+						}}
+					>
+						<input type="text" bind:value={chatInput} placeholder="Tempel chat WA klien..." aria-label="Tempel chat WA klien" class="field min-w-0 flex-1 rounded-lg" />
+						<button type="submit" disabled={analyzing || !chatInput.trim()} class="btn btn-primary shrink-0 px-3.5">{analyzing ? 'Menganalisis' : 'Analisis'}</button>
+					</form>
+				</section>
+
+				<!-- Agent Trace -->
+				<section id="panel-trace" class="card flex scroll-mt-20 flex-col p-4 xl:h-[526px]">
+					{@render panelHead('Agent Trace', detail.traces.length)}
+					<button type="button" onclick={rerunTrace} class="btn mt-2.5 w-full rounded-lg bg-accent text-ink hover:bg-[#7fd0f3]">Jalankan Ulang Trace</button>
+
+					<ol class="-mx-1 mt-4 min-h-0 flex-1 divide-y divide-line overflow-y-auto px-1">
+						{#each detail.traces.slice(-8) as tr (tr.id)}
+							{@const info = traceSummary(tr)}
+							{@const waiting = tr.status === 'waiting_approval'}
+							<li class="py-5 first:pt-0">
+								<button type="button" aria-expanded={expandedTraceId === tr.id} onclick={() => (expandedTraceId = expandedTraceId === tr.id ? null : tr.id)} class="w-full text-left">
+									<span class="block text-[13px] leading-snug break-words">{info.headline}</span>
+									<span class="mt-1.5 block h-1 overflow-hidden rounded-full bg-track">
+										<span class="block h-full rounded-full {waiting ? 'w-[55%] bg-[#d97706]' : 'w-full bg-[#10a37f]'}"></span>
+									</span>
+									<span class="mt-2.5 flex items-center justify-between gap-2">
+										<code class="num truncate text-xs font-medium text-muted">{info.meta}</code>
+										<span class="badge tag {waiting ? 'tone-bad' : 'tone-mute'}">{waiting ? 'Menunggu ACC' : 'Selesai'}</span>
+									</span>
+								</button>
+								{#if expandedTraceId === tr.id}
+									<div class="inset mt-3 space-y-1.5 p-3 font-mono text-[11px] text-body">
+										<p class="font-semibold text-ink">Input ({tr.duration_ms}ms)</p>
+										<pre class="whitespace-pre-wrap break-words">{JSON.stringify(tr.input, null, 2)}</pre>
+										<p class="font-semibold text-ink">Output</p>
+										<pre class="whitespace-pre-wrap break-words">{JSON.stringify(tr.output, null, 2)}</pre>
+									</div>
 								{/if}
+							</li>
+						{/each}
+					</ol>
+				</section>
+
+				<!-- Approval Gate -->
+				<section id="panel-approval" class="card flex scroll-mt-20 flex-col p-4 xl:h-[526px]">
+					{@render panelHead('Approval Gate', pendingCO ? 1 : 0)}
+
+					{#if pendingCO}
+						<p class="mt-4 rounded-lg bg-bad-soft py-2 text-center text-[13px] text-[#b91c1c]">Sebelum Setuju · Belum terkirim</p>
+
+						<div class="mt-4 space-y-1.5 border-b border-line pb-5 text-[13px]">
+							<div class="flex items-center justify-between gap-2 py-0.5">
+								<span class="text-body">Bobot Pekerjaan</span>
+								<span class="font-medium">{tierLabel(pendingCO.complexity_tier)}{tierPct}</span>
+							</div>
+							<div class="flex items-center justify-between gap-2">
+								<label for="gateFee" class="text-body">Estimasi Biaya Tambahan</label>
+								<span class="num flex items-center text-[15px] text-brand">
+									Rp<input
+										id="gateFee"
+										type="text"
+										inputmode="numeric"
+										value={Number(editFee || 0).toLocaleString('id-ID')}
+										oninput={(e) => {
+											editFee = Number(e.currentTarget.value.replace(/\D/g, ''));
+											e.currentTarget.value = editFee.toLocaleString('id-ID');
+										}}
+										size={Math.max(4, Number(editFee || 0).toLocaleString('id-ID').length)}
+										class="rounded border-b border-dashed border-brand/40 bg-transparent outline-none focus:border-solid focus:border-brand"
+										style="width:{Math.max(2, Number(editFee || 0).toLocaleString('id-ID').length)}ch"
+									/>
+								</span>
+							</div>
+							<div class="flex items-center justify-between gap-2">
+								<label for="gateDeadline" class="text-body">Usulan Deadline Baru</label>
+								<span class="num relative flex items-center gap-1 text-[13px]">
+									<span class="border-b border-dashed border-ink/30">{formatDateDayMonth(editDeadline)}</span>
+									{#if delayDays > 0}<span>(+{delayDays} hari)</span>{/if}
+									<input
+										id="gateDeadline"
+										type="date"
+										bind:value={editDeadline}
+										onclick={(e) => e.currentTarget.showPicker?.()}
+										class="absolute inset-0 w-full cursor-pointer opacity-0"
+									/>
+								</span>
 							</div>
 						</div>
-					</div>
 
-					<!-- Tone Picker -->
-					<div class="mt-5">
-						<p class="mb-2 text-[11px] font-semibold text-slate-700">Pilih Nada Pesan</p>
-						<div class="grid grid-cols-3 gap-1.5">
+						<p class="mt-4 mb-1.5 text-[13px]" id="tone-label">Pilih Nada Pesan</p>
+						<div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="tone-label">
 							{#each [
 								{ id: 'warm', label: 'Sopan & Hangat' },
 								{ id: 'neutral', label: 'Profesional' },
 								{ id: 'firm', label: 'Tegas' }
-							] as t}
+							] as t (t.id)}
 								<button
 									type="button"
+									aria-pressed={editTone === t.id}
 									onclick={() => selectTone(t.id as 'warm' | 'neutral' | 'firm')}
-									class="rounded-xl px-2 py-2 text-[11px] font-semibold transition-colors {editTone === t.id
-										? 'bg-[#93D5FA]/80 text-[#0F172A]'
-										: 'border border-[#E5E9F2] bg-white text-slate-600 hover:bg-slate-50'}"
+									class="rounded-md border px-2.5 py-1 text-[13px] transition-colors {editTone === t.id ? 'border-accent bg-accent font-medium' : 'border-line bg-white text-body hover:border-brand'}"
 								>
 									{t.label}
 								</button>
 							{/each}
 						</div>
-					</div>
 
-					<textarea
-						rows="4"
-						bind:value={editDraft}
-						class="mt-3 w-full rounded-2xl border border-[#E5E9F2] bg-[#F8FAFC] p-3 text-xs leading-relaxed text-slate-700 outline-none focus:border-[#1D63ED] focus:bg-white"
-					></textarea>
+						<textarea rows="4" bind:value={editDraft} aria-label="Draf pesan untuk klien" class="field mt-4 min-h-[112px] flex-1 resize-none leading-snug"></textarea>
 
-					<button
-						type="button"
-						disabled={deciding}
-						onclick={() => submitDecision('approved_to_bill')}
-						class="mt-4 w-full rounded-full bg-[#1D63ED] py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#1752C7] disabled:opacity-60"
-					>
-						{deciding ? 'Memproses...' : 'Setujui & Buat Change Order'}
-					</button>
-
-					<div class="mt-2 grid grid-cols-2 gap-2">
-						<button
-							type="button"
-							disabled={deciding}
-							onclick={() => submitDecision('waived_goodwill')}
-							class="rounded-full border border-[#E5E9F2] bg-white py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-						>
-							Gratiskan Demi Relasi
+						<button type="button" disabled={deciding} onclick={() => submitDecision('approved_to_bill')} class="btn btn-primary mt-4 w-full">
+							{deciding ? 'Memproses...' : 'Setujui & Buat Change Order'}
 						</button>
-						<button
-							type="button"
-							disabled={deciding}
-							onclick={() => submitDecision('clarify')}
-							class="rounded-full border border-[#E5E9F2] bg-white py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-						>
-							Minta Klarifikasi
-						</button>
+						<div class="mt-2 grid grid-cols-2 gap-2">
+							<button type="button" disabled={deciding} onclick={() => submitDecision('waived_goodwill')} class="btn btn-quiet px-2 py-1.5">Gratiskan Demi Relasi</button>
+							<button type="button" disabled={deciding} onclick={() => submitDecision('clarify')} class="btn btn-quiet px-2 py-1.5">Minta Klarifikasi</button>
+						</div>
+					{:else}
+						<div class="mt-4 flex flex-1 flex-col items-center justify-center rounded-2xl bg-ok-soft/60 p-6 py-14 text-center">
+							<span class="flex h-11 w-11 items-center justify-center rounded-full bg-white text-ok"><Icon name="check" class="h-5 w-5" stroke={2.4} /></span>
+							<p class="mt-3 text-[15px] font-medium">Semua permintaan sudah ditinjau</p>
+							<p class="mt-1 max-w-[260px] text-[13px] text-body">Tempel chat klien di panel Scope &amp; Chat untuk mengecek permintaan berikutnya.</p>
+						</div>
+					{/if}
+				</section>
+			</div>
+
+			{#if latestApprovedCO || pendingCO}
+				{@const outCO = latestApprovedCO ?? pendingCO!}
+				{@const live = Boolean(latestApprovedCO)}
+				<section class="card mt-3.5 p-4 sm:p-5 lg:mt-5">
+					<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#a7e8d3] bg-[#ecfdf5] px-3.5 py-2 text-[13px] font-medium text-[#0b6b52]">
+						<span>{live ? 'Change order terbit' : 'State: Setelah Klik Setuju'}</span>
+						<span class="badge bg-[#d1fae5] text-[#0b6b52]">{live ? 'Aktif' : 'Muncul Setelah ACC'}</span>
 					</div>
-				{:else}
-					<div class="mt-4 flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/50 p-6 text-center">
-						<span class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-lg text-emerald-700">✓</span>
-						<p class="mt-3 text-xs font-bold text-[#0F172A]">Semua permintaan sudah ditinjau</p>
-						<p class="mt-1 text-[11px] text-slate-500">
-							Kirim atau tempel chat klien di kolom kiri untuk menguji deteksi scope creep berikutnya.
-						</p>
+
+					<div class="mt-4 flex flex-col gap-3.5 border-b border-line pb-4 lg:flex-row lg:items-center lg:justify-between {live ? '' : 'opacity-60'}">
+						<div class="flex flex-wrap items-center gap-2.5">
+							<span class="num text-base">{outCO.document_number}</span>
+							<span class="text-[13px] text-muted">Change Order</span>
+							<span class="badge {outCO.client_status === 'accepted' ? 'tone-go' : outCO.client_status === 'declined' ? 'tone-bad' : 'tone-warn'}">
+								{outCO.client_status === 'accepted' ? 'Disetujui Klien' : outCO.client_status === 'declined' ? 'Perlu Diskusi' : 'Menunggu Klien'}
+							</span>
+						</div>
+						<div class="flex flex-wrap items-center gap-2" inert={!live}>
+							<div class="flex max-w-full min-w-0 items-center gap-2.5 rounded-full border border-line bg-field px-3.5 py-2 text-[13px] leading-[18px]">
+								<a href="/approve/{outCO.approval_token}" class="num truncate text-xs font-medium text-body hover:text-brand">/approve/{outCO.approval_token}</a>
+								<button type="button" onclick={() => copyApprovalLink(outCO.approval_token)} class="shrink-0 font-medium text-brand hover:underline">{copiedToken ? 'Disalin' : 'Salin'}</button>
+							</div>
+							<a href={apiUrl(`/api/change-orders/${outCO.id}/pdf`)} target="_blank" rel="noreferrer" class="btn btn-outline px-4">Unduh PDF</a>
+							<a href={outCO.whatsapp_url || `https://wa.me/${detail.project.client_whatsapp}`} target="_blank" rel="noreferrer" class="btn btn-primary px-4">Kirim WhatsApp</a>
+						</div>
 					</div>
-				{/if}
-			</section>
+
+					<div class="mt-4 grid gap-3.5 md:grid-cols-3 {live ? '' : 'opacity-60'}" inert={!live}>
+						{#each remindersFor(outCO) as rem (rem.label)}
+							<div class="inset px-3.5 py-3">
+								<div class="flex items-center justify-between gap-2">
+									<span class="num text-[13px]">{rem.label.split(' ')[0]} · {formatDateDayMonth(rem.scheduled_for)}</span>
+									<button
+										type="button"
+										title={rem.status === 'cancelled' ? 'Aktifkan pengingat' : 'Batalkan pengingat'}
+										onclick={() => rem.id > 0 && toggleReminder(rem, outCO.id)}
+										class="badge {rem.status === 'cancelled' ? 'tone-mute' : rem.status === 'sent_approved' ? 'tone-go' : 'tone-brand'}"
+									>
+										{rem.status === 'cancelled' ? 'Opsional' : rem.status === 'sent_approved' ? 'Terkirim' : 'Terjadwal'}
+									</button>
+								</div>
+								<p class="mt-1 line-clamp-2 text-[13px] text-muted">{rem.draft_message}</p>
+							</div>
+						{/each}
+					</div>
+				</section>
+			{/if}
 		</div>
 
-		<!-- BOTTOM OUTPUT STATE: Setelah Klik Setuju (PDF Pages 15-16) -->
-		{#if latestApprovedCO || pendingCO}
-			{@const outCO = latestApprovedCO ?? pendingCO!}
-			<section class="card-surface mt-5 p-5">
-				<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-4 py-2 text-[11px] font-bold text-emerald-700">
-					<span>State: Setelah Klik Setuju</span>
-					<span class="rounded-full bg-white px-2.5 py-0.5 text-[10px]">
-						{latestApprovedCO ? 'Aktif & Terbit' : 'Muncul Setelah ACC'}
-					</span>
-				</div>
-
-				<div class="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-					<div class="flex flex-wrap items-center gap-2.5">
-						<span class="font-mono text-sm font-extrabold text-[#0F172A]">{outCO.document_number}</span>
-						<span class="text-xs text-slate-500">Change Order</span>
-						<span
-							class="rounded-full px-3 py-0.5 text-[11px] font-semibold {outCO.client_status === 'accepted'
-								? 'bg-emerald-50 text-emerald-700'
-								: outCO.client_status === 'declined'
-									? 'bg-rose-50 text-rose-600'
-									: 'bg-amber-50 text-amber-700'}"
-						>
-							{outCO.client_status === 'accepted'
-								? '✓ Disetujui Klien'
-								: outCO.client_status === 'declined'
-									? 'Perlu Diskusi'
-									: 'Menunggu Klien'}
-						</span>
-					</div>
-
-					<div class="flex flex-wrap items-center gap-2">
-						<div class="flex items-center gap-2 rounded-full border border-[#E5E9F2] bg-slate-50 px-3 py-1.5 font-mono text-[11px]">
-							<a href="/approve/{outCO.approval_token}" class="text-slate-700 hover:text-[#1D63ED]">
-								/approve/{outCO.approval_token}
-							</a>
-							<button
-								type="button"
-								onclick={() => copyApprovalLink(outCO.approval_token)}
-								class="font-sans font-bold text-[#1D63ED]"
-							>
-								{copiedToken ? 'Disalin!' : 'Salin'}
-							</button>
-						</div>
-						<a
-							href={apiUrl(`/api/change-orders/${outCO.id}/pdf`)}
-							target="_blank"
-							rel="noreferrer"
-							class="rounded-full border border-[#1D63ED]/40 px-4 py-1.5 text-xs font-semibold text-[#1D63ED] hover:bg-blue-50"
-						>
-							Unduh PDF
-						</a>
-						<a
-							href={outCO.whatsapp_url || `https://wa.me/${detail.project.client_whatsapp}`}
-							target="_blank"
-							rel="noreferrer"
-							class="rounded-full bg-[#1D63ED] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1752C7]"
-						>
-							Kirim WhatsApp
-						</a>
-					</div>
-				</div>
-
-				<!-- Reminder Schedule H+1 / H+3 / H+7 -->
-				<div class="mt-4 grid gap-3 md:grid-cols-3">
-					{#each remindersFor(outCO) as rem}
-						<div class="rounded-2xl border border-[#E5E9F2] bg-[#F8FAFC] p-3.5">
-							<div class="flex items-center justify-between gap-2">
-								<span class="font-mono text-xs font-bold text-[#0F172A]">
-									{rem.label} · {formatDateDayMonth(rem.scheduled_for)}
-								</span>
-								<button
-									type="button"
-									onclick={() => rem.id > 0 && toggleReminder(rem, outCO.id)}
-									class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {rem.status === 'cancelled'
-										? 'bg-slate-200 text-slate-600'
-										: rem.status === 'sent_approved'
-											? 'bg-emerald-100 text-emerald-700'
-											: 'bg-blue-50 text-[#1D63ED]'}"
-								>
-									{rem.status === 'cancelled' ? 'Opsional' : rem.status === 'sent_approved' ? 'Terkirim' : 'Terjadwal'}
-								</button>
-							</div>
-							<p class="mt-1.5 text-[11px] text-slate-600">{rem.draft_message}</p>
-						</div>
-					{/each}
-				</div>
-			</section>
-		{/if}
-
-		<!-- Mobile Bottom Tab Bar (PDF Page 16) -->
-		<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E9F2] bg-white/95 px-3 py-2 backdrop-blur-md lg:hidden">
-			<div class="grid grid-cols-3 gap-2">
-				<button
-					type="button"
-					onclick={() => (mobileTab = 'chat')}
-					class="rounded-full py-2 text-[11px] font-bold transition-colors {mobileTab === 'chat'
-						? 'bg-[#1D63ED]/15 text-[#1D63ED]'
-						: 'text-slate-600'}"
-				>
-					1. Chat ({detail.messages.length + 1})
-				</button>
-				<button
-					type="button"
-					onclick={() => (mobileTab = 'trace')}
-					class="rounded-full py-2 text-[11px] font-bold transition-colors {mobileTab === 'trace'
-						? 'bg-[#1D63ED]/15 text-[#1D63ED]'
-						: 'text-slate-600'}"
-				>
-					2. Trace ({detail.traces.length})
-				</button>
-				<button
-					type="button"
-					onclick={() => (mobileTab = 'approval')}
-					class="rounded-full py-2 text-[11px] font-bold transition-colors {mobileTab === 'approval'
-						? 'bg-[#1D63ED]/15 text-[#1D63ED]'
-						: 'text-slate-600'}"
-				>
-					3. Approval ({pendingCO ? 1 : 0})
-				</button>
+		<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden" aria-label="Panel workspace">
+			<div class="grid grid-cols-3 gap-1.5">
+				{#each [
+					{ id: 'chat', label: 'Chat', n: detail.messages.length + 1 },
+					{ id: 'trace', label: 'Trace', n: detail.traces.length },
+					{ id: 'approval', label: 'Approval', n: pendingCO ? 1 : 0 }
+				] as t (t.id)}
+					<button
+						type="button"
+						aria-pressed={mobileTab === t.id}
+						onclick={() => goToTab(t.id as typeof mobileTab)}
+						class="flex min-h-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium transition-colors {mobileTab === t.id ? 'bg-brand text-white' : 'text-body'}"
+					>
+						{t.label}<span class="num text-xs opacity-80">{t.n}</span>
+					</button>
+				{/each}
 			</div>
 		</nav>
 
-		<!-- Project Settings Drawer -->
 		{#if showSettings}
 			<div class="fixed inset-0 z-50 flex justify-end">
-				<button type="button" class="flex-1 bg-slate-900/40 backdrop-blur-[2px]" onclick={() => (showSettings = false)} aria-label="Tutup"></button>
-				<div class="flex w-full max-w-md flex-col bg-white p-6 shadow-2xl">
+				<button type="button" class="flex-1 bg-[#0f1423]/60" onclick={() => (showSettings = false)} aria-label="Tutup"></button>
+				<div class="flex w-full max-w-md flex-col bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-label="Pengaturan proyek">
 					<div class="flex items-center justify-between">
-						<h3 class="text-base font-extrabold text-[#0F172A]">Pengaturan Proyek</h3>
-						<button type="button" onclick={() => (showSettings = false)} class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
+						<h3 class="text-lg font-medium">Pengaturan Proyek</h3>
+						<button type="button" onclick={() => (showSettings = false)} aria-label="Tutup" class="p-1 text-muted hover:text-ink"><Icon name="close" class="h-5 w-5" /></button>
 					</div>
-					<div class="mt-5 flex-1 space-y-4 overflow-y-auto">
-						<div>
-							<label for="stTitle" class="mb-1 block text-xs font-semibold text-slate-700">Nama Proyek</label>
-							<input id="stTitle" type="text" bind:value={stTitle} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2 text-xs" />
-						</div>
-						<div>
-							<label for="stClient" class="mb-1 block text-xs font-semibold text-slate-700">Nama Klien</label>
-							<input id="stClient" type="text" bind:value={stClient} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2 text-xs" />
-						</div>
-						<div>
-							<label for="stWA" class="mb-1 block text-xs font-semibold text-slate-700">WhatsApp Klien</label>
-							<input id="stWA" type="text" bind:value={stWA} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2 font-mono text-xs" />
-						</div>
+					<div class="-mx-1 mt-5 flex-1 space-y-4 overflow-y-auto px-1">
+						<div><label for="stTitle" class="label">Nama Proyek</label><input id="stTitle" type="text" bind:value={stTitle} class="field" /></div>
+						<div><label for="stClient" class="label">Nama Klien</label><input id="stClient" type="text" bind:value={stClient} class="field" /></div>
+						<div><label for="stWA" class="label">WhatsApp Klien</label><input id="stWA" type="text" inputmode="tel" bind:value={stWA} class="field num font-medium" /></div>
 						<div class="grid grid-cols-2 gap-3">
-							<div>
-								<label for="stVal" class="mb-1 block text-xs font-semibold text-slate-700">Nilai Kontrak (Rp)</label>
-								<input id="stVal" type="number" bind:value={stValue} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2 font-mono text-xs" />
-							</div>
-							<div>
-								<label for="stQuota" class="mb-1 block text-xs font-semibold text-slate-700">Kuota Revisi</label>
-								<input id="stQuota" type="number" bind:value={stQuota} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2 font-mono text-xs" />
-							</div>
+							<div><label for="stVal" class="label">Nilai Kontrak (Rp)</label><input id="stVal" type="number" min="0" bind:value={stValue} class="field num font-medium" /></div>
+							<div><label for="stQuota" class="label">Kuota Revisi</label><input id="stQuota" type="number" min="0" bind:value={stQuota} class="field num font-medium" /></div>
 						</div>
-						<div>
-							<label for="stDl" class="mb-1 block text-xs font-semibold text-slate-700">Deadline Awal</label>
-							<input id="stDl" type="date" bind:value={stDeadline} class="w-full rounded-xl border border-[#E5E9F2] px-3.5 py-2 font-mono text-xs" />
-						</div>
-						<div class="rounded-xl bg-[#EFF6FF] p-3 text-[11px] text-slate-600">
-							<p class="font-bold text-[#1D63ED]">Integrasi WhatsApp</p>
-							<p class="mt-0.5">Mode Co-Pilot (`wa.me`) aktif &amp; aman tanpa risiko banned. Meta Cloud API webhook tersedia sebagai opsional di backend.</p>
-						</div>
+						<div><label for="stDl" class="label">Deadline Awal</label><input id="stDl" type="date" bind:value={stDeadline} class="field num font-medium" /></div>
+						<p class="rounded-xl bg-brand-soft p-3.5 text-[13px] leading-snug text-brand-deep">
+							Pesan WhatsApp dibuka lewat tautan wa.me, jadi kamu tetap menekan tombol kirim sendiri.
+						</p>
 					</div>
-					<div class="mt-4 flex justify-end gap-2 border-t border-[#E5E9F2] pt-4">
-						<button type="button" onclick={() => (showSettings = false)} class="rounded-full border border-[#E5E9F2] px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-						<button type="button" onclick={saveProjectSettings} disabled={savingSettings} class="rounded-full bg-[#1D63ED] px-5 py-2 text-xs font-semibold text-white">
-							{savingSettings ? 'Menyimpan...' : 'Simpan Perubahan'}
-						</button>
+					<div class="mt-4 flex justify-end gap-2 border-t border-line pt-4">
+						<button type="button" onclick={() => (showSettings = false)} class="btn btn-quiet">Batal</button>
+						<button type="button" onclick={saveProjectSettings} disabled={savingSettings} class="btn btn-primary">{savingSettings ? 'Menyimpan...' : 'Simpan Perubahan'}</button>
 					</div>
 				</div>
 			</div>
