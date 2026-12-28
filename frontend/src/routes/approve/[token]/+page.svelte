@@ -52,7 +52,10 @@
 	}
 </script>
 
-<svelte:head><title>Persetujuan Change Order · Takar.in</title></svelte:head>
+<svelte:head>
+	<title>Persetujuan {doc?.document_number ?? 'Change Order'} · Takar.in</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
 
 <div class="min-h-screen bg-[#ededed]">
 	<header class="bg-white">

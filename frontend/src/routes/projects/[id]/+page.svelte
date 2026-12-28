@@ -1,14 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import ErrorState from '#lib/components/ErrorState.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { api, apiUrl } from '#lib/api.ts';
+	import { api, apiUrl, ApiError } from '#lib/api.ts';
 	import {
 		buildDraftMessage,
 		formatDateDayMonth,
 		formatRupiah,
 		tierLabel
 	} from '#lib/format.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import type {
 		AgentTrace,
 		ChangeOrder,
@@ -22,6 +24,7 @@
 	let detail = $state<ProjectDetail | null>(null);
 	let loading = $state(true);
 	let errorMsg = $state('');
+	let notFound = $state(false);
 
 	// Mobile tab state (PDF Page 16)
 	let mobileTab = $state<'chat' | 'trace' | 'approval'>('chat');
@@ -61,15 +64,22 @@
 	async function loadProject(id: string) {
 		loading = true;
 		errorMsg = '';
+		notFound = false;
 		try {
 			const res = await api<ProjectDetail>(`/api/projects/${id}`);
+			if (id !== projectId) return;
 			detail = res;
+			session.openedProject(res.project.slug || String(res.project.id));
 			syncEditorFromCOs(res.change_orders);
 			syncSettingsForm(res);
 		} catch (e) {
+			if (id !== projectId) return;
+			detail = null;
+			notFound = e instanceof ApiError && e.status === 404;
+			if (notFound) session.forgetProject(id);
 			errorMsg = e instanceof Error ? e.message : 'Gagal memuat workspace proyek.';
 		} finally {
-			loading = false;
+			if (id === projectId) loading = false;
 		}
 	}
 
@@ -375,6 +385,8 @@
 	});
 </script>
 
+<svelte:head><title>{detail?.project.title ?? (notFound ? 'Proyek tidak ditemukan' : 'Workspace')} · Takar.in</title></svelte:head>
+
 {#snippet panelHead(title: string, count: number)}
 	<div class="flex items-center gap-2.5">
 		<h2 class="flex-1 text-[15px] font-medium text-brand">{title}</h2>
@@ -395,11 +407,21 @@
 			{#each [0, 1, 2] as i (i)}<div class="h-[520px] animate-pulse rounded-3xl bg-white/80"></div>{/each}
 		</div>
 	{:else if errorMsg || !detail}
-		<div class="card p-10 text-center">
-			<p class="card-title">Workspace belum bisa dibuka</p>
-			<p class="mt-1 text-sm text-muted">{errorMsg || 'Proyek tidak ditemukan.'}</p>
-			<a href="/projects" class="btn btn-primary mt-4">Kembali ke Daftar Proyek</a>
-		</div>
+		<ErrorState
+			code={notFound ? '404' : ''}
+			title={notFound ? 'Proyek ini tidak ditemukan' : 'Workspace belum bisa dibuka'}
+			message={notFound
+				? 'Tautannya mungkin salah ketik atau proyeknya sudah dihapus.'
+				: `Pastikan koneksi internet lancar, lalu coba lagi. (${errorMsg})`}
+		>
+			{#snippet actions()}
+				{#if !notFound && projectId}
+					<button type="button" onclick={() => projectId && loadProject(projectId)} class="btn btn-primary px-5 py-2.5">Coba Lagi</button>
+				{/if}
+				<a href="/projects" class="btn px-5 py-2.5 {notFound ? 'btn-primary' : 'btn-outline'}">Kembali ke Daftar Proyek</a>
+				{#if notFound}<a href="/projects/new" class="btn btn-outline px-5 py-2.5">+ Proyek Baru</a>{/if}
+			{/snippet}
+		</ErrorState>
 	{:else}
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 			<div>

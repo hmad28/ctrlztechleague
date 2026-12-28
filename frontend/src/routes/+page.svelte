@@ -162,6 +162,8 @@
 	];
 </script>
 
+<svelte:head><title>Takar.in — Berhenti Revisi Gratis, Tanpa Merusak Relasi Klien</title></svelte:head>
+
 <svelte:window bind:scrollY onkeydown={(e) => e.key === 'Escape' && (mobileMenu = false)} />
 
 {#snippet waves(cls: string)}

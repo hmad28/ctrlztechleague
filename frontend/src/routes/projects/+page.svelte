@@ -82,6 +82,8 @@
 	}
 </script>
 
+<svelte:head><title>Daftar Proyek · Takar.in</title></svelte:head>
+
 <svelte:window onkeydown={focusSearch} />
 
 {#snippet meter(label: string, value: string, unit: string, pct: number, fill: string, min: string, max: string)}
