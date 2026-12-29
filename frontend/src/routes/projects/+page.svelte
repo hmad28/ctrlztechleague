@@ -129,7 +129,7 @@
 	{:else if summary}
 		<div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
 			<div>
-				<h1 class="page-title">Proyek Aktif &amp; Batas Scope</h1>
+				<h1 class="page-title">Proyek Aktif &amp; <span class="text-brand">Batas Scope</span></h1>
 				<p class="mt-1 text-sm text-muted">
 					Pantau kuota revisi, deteksi permintaan di luar kesepakatan, dan tinjau draf di Approval Gate.
 				</p>

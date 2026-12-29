@@ -92,7 +92,7 @@
 
 		<div class="mx-auto my-auto w-full max-w-[420px] py-6">
 			<h1 class="text-[34px] leading-tight font-medium tracking-[-0.02em] lg:text-4xl">
-				{mode === 'login' ? 'Masuk ke Takar.in' : 'Buat Akun Takar.in'}
+				{mode === 'login' ? 'Masuk ke ' : 'Buat Akun '}<span class="text-brand">Takar.in</span>
 			</h1>
 			<p class="mt-1 text-[15px] text-body">
 				{mode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'}

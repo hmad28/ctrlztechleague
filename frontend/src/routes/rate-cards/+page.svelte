@@ -193,7 +193,7 @@
 <AppShell breadcrumb="Dashboard / Setup Rate Card">
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
-			<h1 class="page-title">Setup Rate Card &amp; Identitas Studio</h1>
+			<h1 class="page-title">Setup <span class="text-brand">Rate Card</span> &amp; Identitas Studio</h1>
 			<p class="mt-1 text-sm text-muted">Atur identitas studio, tarif standar per jasa, dan jadwal kerja.</p>
 		</div>
 		<div class="flex shrink-0 gap-2.5">

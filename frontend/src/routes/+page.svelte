@@ -241,7 +241,7 @@
 		<section id="beranda" class="hero mx-auto max-w-[1440px] px-4 pt-8 pb-14 sm:px-8 lg:relative lg:px-[6.25%] lg:pt-0 lg:pb-0">
 			<div class="hero-copy animate-rise">
 				<h1 class="hero-title font-medium">
-					Berhenti Revisi Gratis, Tanpa Merusak Relasi Klien
+					Berhenti Revisi Gratis, <span class="text-brand">Tanpa Merusak Relasi Klien</span>
 				</h1>
 				<p class="mt-5 max-w-[535px] text-[15px] leading-[1.35] text-body lg:mt-6 lg:max-w-[calc(535*var(--v))] xl:text-lg xl:leading-[1.3]">
 					Takar.in menandai permintaan di luar kesepakatan, menghitung estimasi biaya dan deadline, lalu
@@ -265,7 +265,7 @@
 	<section id="alur-kerja" class="mx-auto grid max-w-[1440px] scroll-mt-20 items-end gap-12 px-4 py-14 sm:px-8 lg:grid-cols-[650fr_528fr] lg:gap-[6%] lg:px-[6%] lg:py-20">
 		<div>
 			<p class="text-lg text-[#5f9fb8] lg:text-xl">Alur Kerja</p>
-			<h2 class="section-title mt-2 text-brand">Menjaga Batas Proyek, <br class="hidden lg:block" />Tanpa Ribet</h2>
+			<h2 class="section-title mt-2">Menjaga Batas Proyek, <br class="hidden lg:block" /><span class="text-brand">Tanpa Ribet</span></h2>
 			<p class="mt-3 max-w-[640px] text-[15px] leading-snug lg:text-base">
 				Dari obrolan klien sampai persetujuan tambahan biaya—semua terukur dan tetap di bawah kendalimu.
 			</p>
@@ -323,7 +323,7 @@
 	</section>
 
 	<section id="tools-agen" class="mx-auto max-w-[1280px] scroll-mt-20 px-4 py-14 sm:px-8 lg:py-20">
-		<h2 class="section-title mx-auto max-w-[760px] text-center">Dibekali Tools Terukur Untuk Menjaga Batas Kerja</h2>
+		<h2 class="section-title mx-auto max-w-[760px] text-center">Dibekali <span class="text-brand">Tools Terukur</span> Untuk Menjaga Batas Kerja</h2>
 		<p class="mx-auto mt-5 max-w-[720px] text-center text-[15px] leading-snug lg:text-base">
 			Bukan sekadar ringkasan chat—agen membaca konteks proyek, menghitung dampak <em>change order</em>, lalu
 			berhenti di pintu persetujuanmu.
@@ -382,7 +382,7 @@
 	</section>
 
 	<section id="proyek-demo" class="mx-auto max-w-[1364px] scroll-mt-20 px-4 py-14 sm:px-8 lg:py-20">
-		<h2 class="section-title mx-auto max-w-[760px] text-center">Proyek Tetap Jalan, <em>Change Order</em> Tercatat Rapi</h2>
+		<h2 class="section-title mx-auto max-w-[760px] text-center">Proyek Tetap Jalan, <span class="text-brand"><em>Change Order</em> Tercatat Rapi</span></h2>
 		<p class="mx-auto mt-5 max-w-[680px] text-center text-[15px] leading-snug lg:text-base">
 			Cuplikan proyek demo yang dijaga Takar.in—mulai dari deteksi revisi di luar <em>brief</em> sampai estimasi
 			biaya dan <em>deadline</em> tambahannya.
