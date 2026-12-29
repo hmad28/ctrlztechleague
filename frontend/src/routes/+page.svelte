@@ -505,7 +505,7 @@
 
 			<div class="flex flex-col gap-2 border-t border-white/70 pt-5 text-sm text-white/85 sm:flex-row sm:justify-between">
 				<span>© 2026 Takar.in. Hak cipta dilindungi.</span>
-				<span>Tim ctrlz · Tech League 2026 · Seluruh data demo sintetis</span>
+				<span>Tech League 2026 · Seluruh data demo sintetis</span>
 			</div>
 		</div>
 	</footer>

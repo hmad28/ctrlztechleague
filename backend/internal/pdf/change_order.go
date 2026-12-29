@@ -170,7 +170,7 @@ func RenderChangeOrder(co models.ChangeOrder, project models.Project, settings m
 		row.New(14).Add(
 			col.New(12).Add(
 				text.New("Syarat Pembayaran: "+terms, props.Text{Size: 8.5, Color: slateDark}),
-				text.New("Dokumen ini dibuat on-demand oleh Takar.in (AI Human-in-the-Loop Scope Guardian) · Tim ctrlz Tech League 2026.", props.Text{Top: 6, Size: 7.5, Color: slateMuted}),
+				text.New("Dokumen ini dibuat on-demand oleh Takar.in (AI Human-in-the-Loop Scope Guardian) · Tech League 2026.", props.Text{Top: 6, Size: 7.5, Color: slateMuted}),
 			),
 		),
 	)

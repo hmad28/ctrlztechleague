@@ -184,7 +184,7 @@
 			</button>
 		</div>
 
-		<p class="text-center text-[13px] text-faint">Tim ctrlz · Takar.in Scope Guard</p>
+		<p class="text-center text-[13px] text-faint">Tech League 2026 · Takar.in Scope Guard</p>
 	</div>
 
 	<div class="relative flex min-h-[520px] flex-col justify-end overflow-hidden bg-[#1a2140] p-5 text-white sm:p-10 lg:p-14">
