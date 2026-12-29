@@ -201,3 +201,16 @@ export interface ScopeExtractionResult {
 	summary: string;
 	source: string;
 }
+
+export interface MediaAsset {
+	id: number;
+	bucket: string;
+	object_key: string;
+	public_url: string;
+	folder: string;
+	original_name: string;
+	content_type: string;
+	size_bytes: number;
+	project_id?: number | null;
+	created_at: string;
+}

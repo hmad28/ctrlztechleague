@@ -204,6 +204,16 @@
         "responses": { "201": { "description": "Proyek disimpan" } }
       }
     },
+    "/api/projects/extract-brief-file": {
+      "post": {
+        "tags": ["Projects & AI Pipeline"],
+        "summary": "Ekstrak teks asli dari file brief .pdf / .txt / .md (maks 5 MB) sebelum masuk ke extract_scope",
+        "responses": {
+          "200": { "description": "Teks brief hasil ekstraksi beserta jumlah halaman" },
+          "422": { "description": "PDF tidak memiliki teks yang bisa dibaca (misal scan gambar)" }
+        }
+      }
+    },
     "/api/projects/extract-scope": {
       "post": {
         "tags": ["Projects & AI Pipeline"],

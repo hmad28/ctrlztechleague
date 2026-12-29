@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hmad28/ctrlztechleague/backend/internal/agent"
 	"github.com/hmad28/ctrlztechleague/backend/internal/config"
+	"github.com/hmad28/ctrlztechleague/backend/internal/models"
+	pdfpkg "github.com/hmad28/ctrlztechleague/backend/internal/pdf"
 	"github.com/hmad28/ctrlztechleague/backend/internal/store"
 )
 
@@ -157,6 +161,82 @@ func TestAIRateLimitMiddleware(t *testing.T) {
 	}
 	if resp.Header.Get("Retry-After") == "" {
 		t.Fatal("expected Retry-After header on 429 response")
+	}
+}
+
+func TestExtractBriefFile(t *testing.T) {
+	app := New(nil, []string{"http://localhost:5173"})
+
+	// 1. Plain text brief
+	var txtBuf bytes.Buffer
+	mw := multipart.NewWriter(&txtBuf)
+	fw, err := mw.CreateFormFile("file", "brief.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = fw.Write([]byte("Deal Rp3.000.000 untuk video 60 detik.\nMaks 2x revisi."))
+	_ = mw.Close()
+
+	req := httptest.NewRequest("POST", "/api/projects/extract-brief-file", &txtBuf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	resp, err := app.Test(req)
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("txt extract failed: err=%v status=%d", err, resp.StatusCode)
+	}
+	var txtOut struct {
+		Text string `json:"text"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&txtOut); err != nil || !strings.Contains(txtOut.Text, "Rp3.000.000") {
+		t.Fatalf("unexpected txt output: %+v err=%v", txtOut, err)
+	}
+
+	// 2. Real generated PDF document
+	pdfBytes, err := pdfpkg.RenderChangeOrder(
+		models.ChangeOrder{
+			DocumentNumber:   "CO-TEST-001",
+			Summary:          "Tambah versi Reels dan color grading khusus",
+			ComplexityTier:   "moderate",
+			EstimatedHours:   4,
+			AdditionalFee:    600000,
+			ProposedDeadline: "2026-12-26",
+			CreatedAt:        time.Now(),
+		},
+		models.Project{
+			Title:           "Video Compro",
+			ClientName:      "PT Demo",
+			ContractValue:   3000000,
+			RevisionQuota:   2,
+			RevisionsUsed:   2,
+			InitialDeadline: "2026-12-24",
+		},
+		models.WorkspaceSettings{FullName: "Raka", StudioName: "Studio Demo"},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var pdfBuf bytes.Buffer
+	pmw := multipart.NewWriter(&pdfBuf)
+	pfw, err := pmw.CreateFormFile("file", "brief.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = pfw.Write(pdfBytes)
+	_ = pmw.Close()
+
+	preq := httptest.NewRequest("POST", "/api/projects/extract-brief-file", &pdfBuf)
+	preq.Header.Set("Content-Type", pmw.FormDataContentType())
+	presp, err := app.Test(preq)
+	if err != nil || presp.StatusCode != 200 {
+		b, _ := io.ReadAll(presp.Body)
+		t.Fatalf("pdf extract failed: err=%v status=%d body=%s", err, presp.StatusCode, b)
+	}
+	var pdfOut struct {
+		Text      string `json:"text"`
+		PageCount int    `json:"page_count"`
+	}
+	if err := json.NewDecoder(presp.Body).Decode(&pdfOut); err != nil || !strings.Contains(pdfOut.Text, "Tambah versi Reels") || pdfOut.PageCount < 1 {
+		t.Fatalf("unexpected pdf output: %+v err=%v", pdfOut, err)
 	}
 }
 

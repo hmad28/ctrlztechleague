@@ -101,6 +101,7 @@ func (s *Server) endpointsIndex(c fiber.Ctx) error {
 				"name": "Projects, Chat Monitor & 7 Tools Agen",
 				"endpoints": []string{
 					"GET /api/projects",
+					"POST /api/projects/extract-brief-file",
 					"POST /api/projects/extract-scope",
 					"POST /api/projects",
 					"GET /api/projects/:id",

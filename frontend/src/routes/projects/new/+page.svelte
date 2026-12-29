@@ -35,6 +35,8 @@
 	let addingExclusion = $state(false);
 
 	let extracting = $state(false);
+	let extractingBriefFile = $state(false);
+	let briefFileStatus = $state('');
 	let extractedOnce = $state(false);
 	let saving = $state(false);
 	let extractSource = $state('');
@@ -74,11 +76,27 @@
 			return;
 		}
 		errorMsg = '';
+		briefFileStatus = '';
 		pendingBriefFile = file;
 		if (file.type.startsWith('text/') || file.name.endsWith('.txt') || file.name.endsWith('.md')) {
 			rawBrief = await file.text();
-		} else if (!rawBrief.includes(file.name)) {
-			rawBrief = `[Lampiran: ${file.name}]\n` + rawBrief;
+			briefFileStatus = '✓ Teks brief dimuat';
+			return;
+		}
+		extractingBriefFile = true;
+		try {
+			const formData = new FormData();
+			formData.append('file', file);
+			const res = await apiUpload<{ filename: string; text: string; page_count: number }>(
+				'/api/projects/extract-brief-file',
+				formData
+			);
+			rawBrief = res.text;
+			briefFileStatus = `✓ Teks PDF diekstrak (${res.page_count} hal)`;
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Gagal membaca isi file PDF.';
+		} finally {
+			extractingBriefFile = false;
 		}
 	}
 
@@ -285,21 +303,28 @@
 					<textarea id="rawBrief" rows="3" bind:value={rawBrief} class="w-full resize-none bg-transparent leading-snug text-body outline-none"></textarea>
 					<div class="mt-1 flex flex-wrap items-center gap-2">
 						<label class="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-muted hover:text-brand">
-							<Icon name="arrow" class="h-3 w-3 -rotate-90" stroke={2} />Seret file brief (.pdf, .txt)
-							<input type="file" accept=".txt,.md,.pdf" class="sr-only" onchange={handleFileUpload} />
+							<Icon name="arrow" class="h-3 w-3 -rotate-90" stroke={2} />
+							{extractingBriefFile ? 'Membaca teks PDF...' : 'Seret file brief (.pdf, .txt)'}
+							<input type="file" accept=".txt,.md,.pdf" disabled={extractingBriefFile} class="sr-only" onchange={handleFileUpload} />
 						</label>
 						{#if pendingBriefFile}
 							<span class="badge tone-brand">
 								{pendingBriefFile.name}
 								<button
 									type="button"
-									onclick={() => (pendingBriefFile = null)}
+									onclick={() => {
+										pendingBriefFile = null;
+										briefFileStatus = '';
+									}}
 									aria-label="Hapus lampiran brief"
 									class="-mr-1 rounded-full p-0.5 opacity-70 hover:opacity-100"
 								>
 									<Icon name="close" class="h-2.5 w-2.5" stroke={3} />
 								</button>
 							</span>
+						{/if}
+						{#if briefFileStatus}
+							<span class="badge tone-ok">{briefFileStatus}</span>
 						{/if}
 					</div>
 				</div>

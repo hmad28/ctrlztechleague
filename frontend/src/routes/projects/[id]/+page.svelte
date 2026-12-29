@@ -3,7 +3,7 @@
 	import AppShell from '#lib/components/AppShell.svelte';
 	import ErrorState from '#lib/components/ErrorState.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { api, apiUrl, ApiError } from '#lib/api.ts';
+	import { api, apiUpload, apiUrl, ApiError } from '#lib/api.ts';
 	import {
 		buildDraftMessage,
 		formatDateDayMonth,
@@ -15,6 +15,7 @@
 		AgentTrace,
 		ChangeOrder,
 		ClientMessage,
+		MediaAsset,
 		ProjectDetail,
 		Reminder
 	} from '#lib/types.ts';
@@ -56,6 +57,12 @@
 	let stDeadline = $state('');
 	let savingSettings = $state(false);
 
+	// Cloudflare R2 media attachments
+	let mediaAssets = $state<MediaAsset[]>([]);
+	let showMediaPanel = $state(false);
+	let uploadingMedia = $state(false);
+	let mediaKind = $state<'chat' | 'brief'>('chat');
+
 	$effect(() => {
 		const id = projectId;
 		if (id) loadProject(id);
@@ -72,15 +79,68 @@
 			session.openedProject(res.project.slug || String(res.project.id));
 			syncEditorFromCOs(res.change_orders);
 			syncSettingsForm(res);
+			try {
+				const media = await api<{ assets: MediaAsset[] }>(`/api/media?project_id=${res.project.id}`);
+				if (id === projectId) mediaAssets = media.assets ?? [];
+			} catch {
+				mediaAssets = [];
+			}
 		} catch (e) {
 			if (id !== projectId) return;
 			detail = null;
+			mediaAssets = [];
 			notFound = e instanceof ApiError && e.status === 404;
 			if (notFound) session.forgetProject(id);
 			errorMsg = e instanceof Error ? e.message : 'Gagal memuat workspace proyek.';
 		} finally {
 			if (id === projectId) loading = false;
 		}
+	}
+
+	async function uploadProjectMedia(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file || !detail) return;
+		input.value = '';
+		if (file.size > 5 * 1024 * 1024) {
+			actionToast = 'Ukuran file lampiran maksimal 5 MB.';
+			return;
+		}
+		uploadingMedia = true;
+		actionToast = '';
+		try {
+			const formData = new FormData();
+			formData.append('kind', mediaKind);
+			formData.append('file', file);
+			const res = await apiUpload<{ asset: MediaAsset }>(
+				`/api/projects/${detail.project.id}/attachments`,
+				formData
+			);
+			mediaAssets = [res.asset, ...mediaAssets];
+			showMediaPanel = true;
+			actionToast = `Lampiran "${res.asset.original_name}" tersimpan di Cloudflare R2.`;
+		} catch (err) {
+			actionToast = err instanceof Error ? err.message : 'Gagal mengunggah lampiran ke R2.';
+		} finally {
+			uploadingMedia = false;
+		}
+	}
+
+	async function deleteProjectMedia(asset: MediaAsset) {
+		actionToast = '';
+		try {
+			await api(`/api/media/${asset.id}`, { method: 'DELETE' });
+			mediaAssets = mediaAssets.filter((a) => a.id !== asset.id);
+			actionToast = `Lampiran "${asset.original_name}" dihapus.`;
+		} catch (err) {
+			actionToast = err instanceof Error ? err.message : 'Gagal menghapus lampiran.';
+		}
+	}
+
+	function formatBytes(n: number): string {
+		if (n < 1024) return `${n} B`;
+		if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+		return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 	}
 
 	function syncSettingsForm(res: ProjectDetail) {
@@ -430,7 +490,16 @@
 					{detail.project.client_name} · {detail.project.category} · Deal {formatRupiah(detail.project.contract_value)} · Batas {detail.project.revision_quota}x revisi
 				</p>
 			</div>
-			<button type="button" onclick={() => (showSettings = true)} class="btn btn-quiet w-fit shrink-0">Pengaturan Proyek</button>
+			<div class="flex flex-wrap items-center gap-2">
+				<button
+					type="button"
+					onclick={() => (showMediaPanel = !showMediaPanel)}
+					class="btn btn-outline w-fit shrink-0"
+				>
+					Lampiran R2 ({mediaAssets.length})
+				</button>
+				<button type="button" onclick={() => (showSettings = true)} class="btn btn-quiet w-fit shrink-0">Pengaturan Proyek</button>
+			</div>
 		</div>
 
 		{#if actionToast}
@@ -669,6 +738,52 @@
 							</div>
 						{/each}
 					</div>
+				</section>
+			{/if}
+
+			{#if showMediaPanel || mediaAssets.length > 0}
+				<section class="card mt-3.5 p-4 sm:p-5 lg:mt-5">
+					<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
+						<div>
+							<h2 class="card-title text-base">Lampiran Brief &amp; Chat (Cloudflare R2)</h2>
+							<p class="text-[13px] text-muted">Tersimpan rapi di folder proyek pada bucket R2.</p>
+						</div>
+						<div class="flex flex-wrap items-center gap-2">
+							<select bind:value={mediaKind} aria-label="Kategori lampiran" class="field w-auto py-1.5 text-[13px]">
+								<option value="chat">Lampiran Chat</option>
+								<option value="brief">Dokumen Brief</option>
+							</select>
+							<label class="btn btn-primary cursor-pointer px-3.5 py-2">
+								{uploadingMedia ? 'Mengunggah...' : '+ Unggah ke R2'}
+								<input type="file" accept=".pdf,.txt,.md,.csv,.jpg,.jpeg,.png,.webp" disabled={uploadingMedia} class="sr-only" onchange={uploadProjectMedia} />
+							</label>
+						</div>
+					</div>
+
+					{#if mediaAssets.length === 0}
+						<p class="py-6 text-center text-[13px] text-muted">Belum ada file lampiran proyek di R2. Unggah PDF/TXT brief atau bukti chat gambar di sini.</p>
+					{:else}
+						<div class="mt-3.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+							{#each mediaAssets as asset (asset.id)}
+								<div class="inset flex items-center justify-between gap-3 px-3.5 py-3">
+									<div class="min-w-0">
+										<a href={asset.public_url} target="_blank" rel="noreferrer" class="block truncate text-[13px] font-medium text-brand hover:underline">
+											{asset.original_name}
+										</a>
+										<p class="num mt-0.5 truncate text-xs text-muted">{asset.folder} · {formatBytes(asset.size_bytes)}</p>
+									</div>
+									<button
+										type="button"
+										onclick={() => deleteProjectMedia(asset)}
+										aria-label="Hapus {asset.original_name}"
+										class="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-bad-soft hover:text-bad"
+									>
+										<Icon name="close" class="h-3.5 w-3.5" stroke={2.4} />
+									</button>
+								</div>
+							{/each}
+						</div>
+					{/if}
 				</section>
 			{/if}
 		</div>
