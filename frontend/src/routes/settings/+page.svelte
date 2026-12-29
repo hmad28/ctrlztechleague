@@ -5,7 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { api, apiUpload } from '#lib/api.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import type { WorkspaceSettings } from '#lib/types.ts';
+	import type { MediaAsset, WorkspaceSettings } from '#lib/types.ts';
 
 	let settings = $state<WorkspaceSettings>({
 		full_name: 'Raka Pratama',
@@ -20,6 +20,7 @@
 	});
 	let editingAccount = $state(false);
 	let editingWorkspace = $state(false);
+	let uploadingMedia = $state<'avatar' | 'logo' | null>(null);
 	let savedMsg = $state('');
 
 	onMount(async () => {
@@ -67,12 +68,17 @@
 			savedMsg = 'Gagal: ukuran gambar maksimal 3 MB';
 			return;
 		}
+		const kind = field === 'studio_logo_url' ? 'logo' : 'avatar';
 		const formData = new FormData();
-		formData.append('kind', field === 'studio_logo_url' ? 'logo' : 'avatar');
+		formData.append('kind', kind);
 		formData.append('file', file);
+		uploadingMedia = kind;
 		savedMsg = 'Mengunggah ke R2...';
 		try {
-			const res = await apiUpload<{ settings: WorkspaceSettings }>('/api/uploads/profile', formData);
+			const res = await apiUpload<{ settings: WorkspaceSettings; asset: MediaAsset }>(
+				'/api/uploads/profile',
+				formData
+			);
 			settings = res.settings;
 			session.settings = res.settings;
 			session.updateUser({
@@ -80,10 +86,15 @@
 				studio_name: res.settings.studio_name,
 				email: res.settings.email
 			});
-			savedMsg = '✓ Foto tersimpan di Cloudflare R2';
+			savedMsg =
+				kind === 'logo'
+					? '✓ Logo studio tersimpan di Cloudflare R2'
+					: '✓ Foto profil tersimpan di Cloudflare R2';
 			setTimeout(() => (savedMsg = ''), 2500);
 		} catch (err) {
 			savedMsg = `Gagal: ${err instanceof Error ? err.message : 'gagal mengunggah ke R2'}`;
+		} finally {
+			uploadingMedia = null;
 		}
 	}
 </script>
@@ -111,18 +122,27 @@
 				<div class="min-w-0">
 					<h2 class="text-lg font-medium">{settings.full_name}</h2>
 					<p class="truncate text-sm text-body">{settings.email}</p>
-					<p class="text-sm text-body">{settings.studio_name} • Jakarta, WIB</p>
+					<div class="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-body">
+						{#if settings.studio_logo_url}
+							<img
+								src={settings.studio_logo_url}
+								alt="Logo {settings.studio_name}"
+								class="h-5 w-5 rounded border border-line object-contain bg-white"
+							/>
+						{/if}
+						<span>{settings.studio_name} • Jakarta, WIB</span>
+					</div>
 				</div>
 			</div>
 			<div class="flex flex-wrap gap-2.5 lg:flex-1 lg:justify-between lg:pl-[8%]">
 				<button type="button" onclick={() => (editingAccount = true)} class="btn btn-quiet rounded-lg px-3.5">Edit <Icon name="pencil" class="h-4 w-4" /></button>
-				<label class="btn cursor-pointer rounded-lg border-[#a9c9f5] bg-[#eff6ff] px-3 text-brand-hover focus-within:outline-2 focus-within:outline-brand hover:bg-brand-soft">
-					Upload Foto Profil
-					<input type="file" accept="image/*" class="sr-only" onchange={(e) => handleImageUpload('avatar_url', e)} />
+				<label class="btn rounded-lg border-[#a9c9f5] bg-[#eff6ff] px-3 text-brand-hover focus-within:outline-2 focus-within:outline-brand hover:bg-brand-soft {uploadingMedia ? 'pointer-events-none opacity-60' : 'cursor-pointer'}">
+					{uploadingMedia === 'avatar' ? 'Mengunggah...' : 'Upload Foto Profil'}
+					<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingMedia !== null} class="sr-only" onchange={(e) => handleImageUpload('avatar_url', e)} />
 				</label>
-				<label class="btn cursor-pointer rounded-lg border-[#dbe2ea] bg-[#f8fafc] px-3 text-[#1f2937] focus-within:outline-2 focus-within:outline-brand hover:border-brand">
-					Upload Logo Studio
-					<input type="file" accept="image/*" class="sr-only" onchange={(e) => handleImageUpload('studio_logo_url', e)} />
+				<label class="btn rounded-lg border-[#dbe2ea] bg-[#f8fafc] px-3 text-[#1f2937] focus-within:outline-2 focus-within:outline-brand hover:border-brand {uploadingMedia ? 'pointer-events-none opacity-60' : 'cursor-pointer'}">
+					{uploadingMedia === 'logo' ? 'Mengunggah...' : 'Upload Logo Studio'}
+					<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingMedia !== null} class="sr-only" onchange={(e) => handleImageUpload('studio_logo_url', e)} />
 				</label>
 			</div>
 		</section>
