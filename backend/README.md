@@ -2,25 +2,28 @@
 
 ```sh
 cd backend
-cp .env.example .env   # isi DATABASE_URL kalau mau pakai DB
-go run ./cmd/server    # http://localhost:8080/api/health
+cp .env.example .env   # isi DATABASE_URL kalau mau pakai PostgreSQL
+go test ./...
+go run ./cmd/server    # http://localhost:8080/api/health | docs: http://localhost:8080/docs
 ```
 
-Tanpa `DATABASE_URL`, server tetap jalan dan `/api/health` melaporkan `"db":"disabled"`. Dengan DB, skema dibuat otomatis saat start.
-
-Perintah lain: `go test ./...`, `go vet ./...`.
+Tanpa `DATABASE_URL`, server otomatis menjalankan **mode demo in-memory** (`store_mode: "memory"`, `/api/health` melaporkan `"db":"disabled"`). Dengan PostgreSQL, migrasi SQL (`001`–`005`) dan seed data demo dijalankan otomatis saat server start.
 
 ## Struktur
-```
-cmd/server/main.go            # entry point: load .env, connect DB, start server
-internal/config/              # baca environment variable
-internal/db/                  # pgxpool + migrasi SQL (embed, jalan saat start)
-internal/db/migrations/       # 001_init.sql = 5 tabel dari docs/architecture.md §4
-internal/httpapi/             # router Fiber, CORS, handler
+```text
+cmd/server/main.go            # Entry point: load .env, connect DB, init Gemini agent & R2, start server
+internal/agent/               # Agen AI Gemini + fallback deterministik + RPM/RPD rate limiter
+internal/calendar/            # Google Calendar API v3 client dengan fallback jadwal sintetis
+internal/config/              # Loader environment variables (PORT, DB, Gemini, R2, rate limit)
+internal/db/migrations/       # Migrasi SQL idempotent 001–005 (embed, dijalankan saat start)
+internal/httpapi/             # Router Fiber v3, HTTP burst rate limiter, R2 upload handlers, & /docs UI
+internal/models/              # Domain models (Project, ChangeOrder, RateCard, Trace, MediaAsset, dll.)
+internal/pdf/                 # Generator PDF Change Order on-demand menggunakan maroto v2
+internal/storage/             # Client Cloudflare R2 (S3-compatible) + validasi magic bytes & ukuran file
+internal/store/               # Interface Repository, PostgresStore, MemoryStore, kalkulator tarif, & seed demo
 ```
 
 ## Konvensi
-- Endpoint baru ditambahkan di `internal/httpapi`, mengikuti kontrak API di [docs/architecture.md](../docs/architecture.md) §5.
-- Perubahan skema: tambah file `internal/db/migrations/00N_*.sql` yang **idempotent** (`IF NOT EXISTS`). Jangan ubah file migrasi lama.
-- Logika agen + 7 tools nanti di `internal/agent/`. SDK Gemini (`google.golang.org/genai`), `maroto` v2, dan Calendar API ditambahkan saat modulnya dikerjakan.
-- PDF change order dirender on-demand dari DB (tidak disimpan ke disk, karena disk hosting bersifat sementara).
+- Perubahan skema database wajib menambah file `internal/db/migrations/00N_*.sql` yang **idempotent** (`IF NOT EXISTS`); jangan mengubah file migrasi lama yang sudah berjalan di produksi.
+- Kalkulasi nominal Rupiah dilakukan deterministik oleh `internal/store/pricing.go`, tidak diserahkan ke LLM.
+- PDF Change Order dirender *on-demand* di memori (`internal/pdf`), sedangkan upload avatar, logo studio, dan lampiran brief disimpan terstruktur ke Cloudflare R2 (`internal/storage`).
