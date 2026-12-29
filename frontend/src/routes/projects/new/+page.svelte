@@ -214,7 +214,7 @@
 <AppShell breadcrumb="Dashboard / Proyek Baru">
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
-			<h1 class="page-title">Buat Proyek &amp; Kunci Scope</h1>
+			<h1 class="page-title">Buat Proyek &amp; <span class="text-brand">Kunci Scope</span></h1>
 			<p class="mt-1 text-sm text-muted">Ekstrak brief dengan AI, lalu kunci batas scope sebelum proyek berjalan.</p>
 		</div>
 		<a href="/projects" class="btn btn-outline w-fit shrink-0">
