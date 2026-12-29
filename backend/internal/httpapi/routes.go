@@ -106,6 +106,7 @@ func NewWithDeps(pool *pgxpool.Pool, repo store.Repository, agentSvc *agent.Serv
 	api.Get("/dashboard", s.handleDashboard)
 
 	api.Get("/projects", s.handleListProjects)
+	api.Post("/projects/extract-brief-file", s.handleExtractBriefFile)
 	api.Post("/projects/extract-scope", aiGuard, s.handleExtractScope)
 	api.Post("/projects", s.handleCreateProject)
 	api.Get("/projects/:id", s.handleGetProject)
