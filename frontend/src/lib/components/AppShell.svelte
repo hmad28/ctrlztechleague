@@ -5,16 +5,79 @@
 	import Avatar from './Avatar.svelte';
 	import Icon, { type IconName } from './Icon.svelte';
 	import Logo from './Logo.svelte';
-	import { formatDateShort } from '#lib/format.ts';
+	import { api } from '#lib/api.ts';
+	import { formatDateShort, formatTimeAgo } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import type { NotificationItem } from '#lib/types.ts';
 
 	let { breadcrumb = 'Dashboard', children }: { breadcrumb?: string; children: Snippet } = $props();
 
 	let mobileOpen = $state(false);
 	let menuSearch = $state('');
 
+	// Notification dropdown state
+	let notifOpen = $state(false);
+	let notifLoading = $state(false);
+	let notifItems = $state<NotificationItem[]>([]);
+	let notifWrap = $state<HTMLDivElement | null>(null);
+
+	async function loadNotifications() {
+		notifLoading = true;
+		try {
+			const res = await api<{ notifications: NotificationItem[]; unread_count: number }>(
+				'/api/notifications'
+			);
+			notifItems = res.notifications;
+			session.unreadCount = res.unread_count;
+		} catch {
+			// keep existing state gracefully
+		} finally {
+			notifLoading = false;
+		}
+	}
+
+	async function toggleNotif() {
+		notifOpen = !notifOpen;
+		if (notifOpen) {
+			await loadNotifications();
+		}
+	}
+
+	async function markAllNotifRead() {
+		try {
+			await api('/api/notifications/read-all', { method: 'POST' });
+			notifItems = notifItems.map((n) => ({ ...n, is_read: true }));
+			session.unreadCount = 0;
+		} catch {
+			// ignore gracefully
+		}
+	}
+
+	async function markOneRead(n: NotificationItem) {
+		if (!n.is_read) {
+			try {
+				await api(`/api/notifications/${n.id}/read`, { method: 'POST' });
+				notifItems = notifItems.map((item) => (item.id === n.id ? { ...item, is_read: true } : item));
+				session.unreadCount = Math.max(0, session.unreadCount - 1);
+			} catch {
+				// ignore gracefully
+			}
+		}
+		notifOpen = false;
+	}
+
+	const unreadNotifs = $derived(notifItems.filter((n) => !n.is_read).slice(0, 5));
+
+	const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+	let now = $state(new Date());
+
 	onMount(() => {
 		session.refreshMeta();
+		const timer = setInterval(() => {
+			now = new Date();
+		}, 1000);
+		return () => clearInterval(timer);
 	});
 
 	const pathname = $derived(page.url.pathname);
@@ -37,13 +100,32 @@
 		].filter((n) => n.label.toLowerCase().includes(menuSearch.trim().toLowerCase()))
 	);
 
-	const now = new Date();
-	const todayLabel = formatDateShort(
-		`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-	);
+	const todayLabel = $derived.by(() => {
+		const dayName = DAYS_ID[now.getDay()];
+		const datePart = formatDateShort(
+			`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+		);
+		const hh = String(now.getHours()).padStart(2, '0');
+		const mm = String(now.getMinutes()).padStart(2, '0');
+		const offsetMin = -now.getTimezoneOffset();
+		const tz = offsetMin === 420 ? ' WIB' : offsetMin === 480 ? ' WITA' : offsetMin === 540 ? ' WIT' : '';
+		return `${dayName}, ${datePart} · ${hh}:${mm}${tz}`;
+	});
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && (mobileOpen = false)} />
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape') {
+			mobileOpen = false;
+			notifOpen = false;
+		}
+	}}
+	onclick={(e) => {
+		if (notifOpen && notifWrap && !notifWrap.contains(e.target as Node)) {
+			notifOpen = false;
+		}
+	}}
+/>
 
 {#snippet navLink(label: string, href: string, icon: IconName, active: boolean)}
 	<a
@@ -166,24 +248,84 @@
 			</div>
 			<div class="ml-auto flex shrink-0 items-center gap-3 lg:gap-6">
 				<div
-					class="hidden items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[15px] leading-5 text-body sm:flex"
+					class="hidden items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[14px] leading-5 whitespace-nowrap text-body tabular-nums sm:flex"
 				>
-					<Icon name="calendar" class="h-[17px] w-[17px]" />
+					<Icon name="calendar" class="h-[17px] w-[17px] shrink-0" />
 					{todayLabel}
 				</div>
-				<a
-					href="/notifications"
-					aria-label="Notifikasi{session.unreadCount > 0 ? `, ${session.unreadCount} belum dibaca` : ''}"
-					class="relative flex h-[38px] w-[38px] items-center justify-center rounded-full border bg-white transition-colors hover:border-brand hover:text-brand {pathname ===
-					'/notifications'
-						? 'border-brand bg-brand-soft text-brand'
-						: 'border-line text-[#1f2937]'}"
-				>
-					<Icon name="bell" class="h-[18px] w-[18px]" />
-					{#if session.unreadCount > 0}
-						<span class="absolute top-1 right-1 h-2 w-2 rounded-full bg-brand"></span>
+				<div class="relative" bind:this={notifWrap}>
+					<button
+						type="button"
+						onclick={toggleNotif}
+						aria-expanded={notifOpen}
+						aria-haspopup="menu"
+						aria-label="Notifikasi{session.unreadCount > 0 ? `, ${session.unreadCount} belum dibaca` : ''}"
+						class="relative flex h-[38px] w-[38px] items-center justify-center rounded-full border bg-white transition-colors hover:border-brand hover:text-brand {notifOpen ||
+						pathname === '/notifications'
+							? 'border-brand bg-brand-soft text-brand'
+							: 'border-line text-[#1f2937]'}"
+					>
+						<Icon name="bell" class="h-[18px] w-[18px]" />
+						{#if session.unreadCount > 0}
+							<span class="absolute top-1 right-1 h-2 w-2 rounded-full bg-brand"></span>
+						{/if}
+					</button>
+
+					{#if notifOpen}
+						<div
+							role="menu"
+							aria-label="Notifikasi Terbaru"
+							class="fixed inset-x-3.5 top-16 z-50 overflow-hidden rounded-2xl border border-line bg-white shadow-xl shadow-slate-900/10 sm:absolute sm:inset-x-auto sm:top-[calc(100%+10px)] sm:right-0 sm:w-[360px]"
+						>
+							<div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
+								<p class="text-sm font-semibold text-ink">Notifikasi Terbaru</p>
+								<button
+									type="button"
+									onclick={markAllNotifRead}
+									disabled={session.unreadCount === 0}
+									class="text-xs font-semibold text-brand transition-opacity hover:underline disabled:cursor-default disabled:opacity-50"
+								>
+									Tandai Semua Dibaca
+								</button>
+							</div>
+
+							<div class="max-h-[300px] overflow-y-auto">
+								{#if notifLoading && unreadNotifs.length === 0}
+									<p class="px-4 py-7 text-center text-sm text-muted">Memuat notifikasi...</p>
+								{:else if unreadNotifs.length === 0}
+									<p class="px-4 py-8 text-center text-sm text-muted">Tidak ada notifikasi baru</p>
+								{:else}
+									<div class="divide-y divide-line">
+										{#each unreadNotifs as n (n.id)}
+											<a
+												href={n.action_href || '/notifications'}
+												onclick={() => markOneRead(n)}
+												class="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-brand-soft/50"
+											>
+												<span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand"></span>
+												<div class="min-w-0 flex-1">
+													<p class="truncate text-xs font-semibold text-ink">{n.title}</p>
+													<p class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-body">{n.body}</p>
+													<p class="mt-1 text-[10px] text-muted">{formatTimeAgo(n.created_at)}</p>
+												</div>
+											</a>
+										{/each}
+									</div>
+								{/if}
+							</div>
+
+							<div class="border-t border-line px-4 py-3 text-center">
+								<a
+									href="/notifications"
+									onclick={() => (notifOpen = false)}
+									class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+								>
+									Lihat Semua Notifikasi →
+								</a>
+							</div>
+						</div>
 					{/if}
-				</a>
+				</div>
 			</div>
 		</header>
 
