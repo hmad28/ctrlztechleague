@@ -15,7 +15,7 @@ func (s *Server) rootIndex(c fiber.Ctx) error {
 	base := requestBaseURL(c)
 	return c.JSON(fiber.Map{
 		"Application":     "TAKARIN_BACKEND_API",
-		"Team":            "ctrlz (Tech League 2026)",
+		"Event":           "Tech League 2026",
 		"Go Version":      runtime.Version(),
 		"Framework":       "Go Fiber v3",
 		"Status":          "ok",
