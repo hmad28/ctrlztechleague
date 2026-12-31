@@ -13,7 +13,7 @@
     role="group"
     aria-label="Language switcher"
     data-no-translate
-    class="relative inline-grid h-[38px] shrink-0 grid-cols-2 items-center rounded-full border border-line bg-white p-[3px] select-none {className}"
+    class="relative inline-grid h-[38px] shrink-0 grid-cols-2 items-center rounded-full border border-line bg-surface p-[3px] select-none {className}"
 >
     <span
         aria-hidden="true"

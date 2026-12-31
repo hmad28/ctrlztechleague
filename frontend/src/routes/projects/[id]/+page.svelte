@@ -715,7 +715,7 @@
 		</span>
 		<span class="flex gap-[3px]" aria-hidden="true">
 			{#each [0, 1, 2] as d (d)}<span
-					class="h-[5px] w-[5px] rounded-full bg-[#9ca3af]"
+					class="h-[5px] w-[5px] rounded-full bg-faint"
 				></span>{/each}
 		</span>
 	</div>
@@ -733,7 +733,7 @@
 			aria-label={tr("Loading workspace", "Memuat workspace")}
 		>
 			{#each [0, 1, 2] as i (i)}<div
-					class="h-[520px] animate-pulse rounded-3xl bg-white/80"
+					class="h-[520px] animate-pulse rounded-3xl bg-surface/80"
 				></div>{/each}
 		</div>
 	{:else if errorMsg || !detail}
@@ -844,13 +844,13 @@
 							type="button"
 							aria-expanded={showSimPresets}
 							onclick={() => (showSimPresets = !showSimPresets)}
-							class="btn w-full rounded-lg bg-accent text-ink hover:bg-[#7fd0f3]"
+							class="btn w-full rounded-lg bg-accent text-ink hover:bg-accent-hover"
 						>
 							{tr("Simulate Client Chat", "Simulasi Chat Klien")}
 						</button>
 						{#if showSimPresets}
 							<div
-								class="absolute inset-x-0 top-full z-20 mt-1.5 rounded-2xl border border-line bg-white p-1.5 shadow-soft"
+								class="absolute inset-x-0 top-full z-20 mt-1.5 rounded-2xl border border-line bg-surface-elevated p-1.5 shadow-soft"
 							>
 								{#each simPresets as sp (sp.id)}
 									<button
@@ -1018,7 +1018,7 @@
 					<button
 						type="button"
 						onclick={rerunTrace}
-						class="btn mt-2.5 w-full rounded-lg bg-accent text-ink hover:bg-[#7fd0f3]"
+						class="btn mt-2.5 w-full rounded-lg bg-accent text-ink hover:bg-accent-hover"
 					>
 						{tr("Re-run Trace", "Jalankan Ulang Trace")}
 					</button>
@@ -1115,7 +1115,7 @@
 
 					{#if pendingCO}
 						<p
-							class="mt-4 rounded-lg bg-bad-soft py-2 text-center text-[13px] text-[#b91c1c]"
+							class="mt-4 rounded-lg bg-bad-soft py-2 text-center text-[13px] text-[#b91c1c] dark:text-bad"
 						>
 							{tr(
 								"Before Approval · Not sent yet",
@@ -1244,8 +1244,8 @@
 										)}
 									class="rounded-md border px-2.5 py-1 text-[13px] transition-colors {editTone ===
 									opt.id
-										? 'border-accent bg-accent font-medium'
-										: 'border-line bg-white text-body hover:border-brand'}"
+										? 'border-accent bg-accent font-medium text-ink'
+										: 'border-line bg-surface text-body hover:border-brand'}"
 								>
 									{opt.label}
 								</button>
@@ -1302,7 +1302,7 @@
 							class="mt-4 flex flex-1 flex-col items-center justify-center rounded-2xl bg-ok-soft/60 p-6 py-14 text-center"
 						>
 							<span
-								class="flex h-11 w-11 items-center justify-center rounded-full bg-white text-ok"
+								class="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ok"
 							>
 								<Icon
 									name="check"
@@ -1332,7 +1332,7 @@
 				{@const live = Boolean(latestApprovedCO)}
 				<section class="card mt-3.5 p-4 sm:p-5 lg:mt-5">
 					<div
-						class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#a7e8d3] bg-[#ecfdf5] px-3.5 py-2 text-[13px] font-medium text-[#0b6b52]"
+						class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#a7e8d3] bg-[#ecfdf5] px-3.5 py-2 text-[13px] font-medium text-[#0b6b52] dark:border-ok/35 dark:bg-ok-soft dark:text-ok"
 					>
 						<span>
 							{live
@@ -1345,7 +1345,7 @@
 										"State: Setelah Klik Setuju",
 									)}
 						</span>
-						<span class="badge bg-[#d1fae5] text-[#0b6b52]">
+						<span class="badge bg-[#d1fae5] text-[#0b6b52] dark:bg-ok/20 dark:text-ok">
 							{live
 								? tr("Active", "Aktif")
 								: tr(
@@ -1600,7 +1600,7 @@
 		</div>
 
 		<nav
-			class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
+			class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
 			aria-label={tr("Workspace panels", "Panel workspace")}
 		>
 			<div class="grid grid-cols-3 gap-1.5">
@@ -1631,7 +1631,7 @@
 					aria-label={tr("Close", "Tutup")}
 				></button>
 				<div
-					class="flex w-full max-w-md flex-col bg-white p-6 shadow-2xl"
+					class="flex w-full max-w-md flex-col bg-surface p-6 shadow-2xl border-l border-transparent dark:border-line"
 					role="dialog"
 					aria-modal="true"
 					aria-label={tr("Project settings", "Pengaturan proyek")}

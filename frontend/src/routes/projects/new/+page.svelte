@@ -533,7 +533,7 @@
 					<button
 						type="button"
 						onclick={fillQuickExample}
-						class="badge tone-brand transition-colors hover:bg-[#dbe6fd]"
+						class="badge tone-brand transition-colors hover:bg-brand-soft-hover"
 					>
 						{tr("✦ Fill Quick Example", "✦ Isi Contoh Teks Cepat")}
 					</button>
@@ -645,7 +645,7 @@
 			</div>
 
 			<p
-				class="rounded-xl bg-brand-soft px-3 py-2 text-[13px] text-brand-deep"
+				class="rounded-xl bg-brand-soft px-3 py-2 text-[13px] text-brand-deep dark:text-brand-hover"
 			>
 				<code class="num mr-1.5 text-xs text-brand">
 					extract_scope
@@ -724,7 +724,7 @@
 					</p>
 				</div>
 				<div
-					class="flex items-center rounded-full border border-line bg-white px-1"
+					class="flex items-center rounded-full border border-line bg-surface px-1"
 				>
 					<button
 						type="button"

@@ -48,7 +48,7 @@
 			style={at(111, -99, 388)}
 		/>
 		<div
-			class="absolute flex animate-drift items-end justify-between bg-[#f8fcff] shadow-float"
+			class="absolute flex animate-drift items-end justify-between bg-accent-wash shadow-float dark:border dark:border-line"
 			style="{at(
 				465,
 				71,
@@ -63,7 +63,7 @@
 					style="width:calc(8.5*var(--u))"
 				>
 					<span
-						class="w-full rounded-full bg-accent"
+						class="w-full rounded-full bg-accent dark:bg-brand-ink"
 						style="height:{h}%"
 					></span>
 				</span>
@@ -73,12 +73,12 @@
 			<span class="h-[.62em] w-[.62em] rounded-full bg-[#10b981]"></span>
 			AI Agent · classify_request
 		</div>
-		<div class="chip border-white" style={at(227, 502)}>
+		<div class="chip border-line" style={at(227, 502)}>
 			<Icon name="shield" class="h-[1.4em] w-[1.4em] text-brand" />
 			{tr("Scope Protected · 2/2", "Scope Terjaga · 2/2")}
 		</div>
 		<div
-			class="absolute border border-line bg-white shadow-soft"
+			class="absolute border border-line bg-surface shadow-soft"
 			style="{at(
 				-208,
 				406,
@@ -95,7 +95,7 @@
 				)}
 			</span>
 			<p
-				class="font-medium text-[#0f1b33]"
+				class="font-medium text-ink"
 				style="font-size:calc(17.2*var(--u));line-height:1.35;margin-top:calc(9*var(--u))"
 			>
 				{tr(
@@ -104,12 +104,12 @@
 				)}
 			</p>
 			<p
-				class="font-semibold text-[#0f1b33]"
+				class="font-semibold text-ink"
 				style="font-size:calc(13.5*var(--u));margin-top:calc(8*var(--u))"
 			>
 				Raka Pratama · Studio Takar Demo
 			</p>
-			<p class="text-[#64748b]" style="font-size:calc(12.5*var(--u))">
+			<p class="text-muted" style="font-size:calc(12.5*var(--u))">
 				{tr(
 					"Dec 22, 2026 · Approval Gate Ready",
 					"22 Des 2026 · Siap Approval Gate",
@@ -151,7 +151,7 @@
 			style={at(166, 50, 278)}
 		/>
 		<div
-			class="absolute flex items-end justify-between bg-[#f8fcff] shadow-float"
+			class="absolute flex items-end justify-between bg-accent-wash shadow-float dark:border dark:border-line"
 			style="{at(
 				424,
 				30,
@@ -166,7 +166,7 @@
 					style="width:calc(7*var(--u))"
 				>
 					<span
-						class="w-full rounded-full bg-accent"
+						class="w-full rounded-full bg-accent dark:bg-brand-ink"
 						style="height:{h}%"
 					></span>
 				</span>
@@ -178,21 +178,21 @@
 		</div>
 	</div>
 	<div
-		class="relative z-10 -mt-2 mx-3 rounded-2xl border border-line bg-white p-4 shadow-soft"
+		class="relative z-10 -mt-2 mx-3 rounded-2xl border border-line bg-surface p-4 shadow-soft"
 	>
 		<span class="badge bg-brand-soft font-semibold text-brand-hover">
 			{tr("Status Preview · Gate Active", "Preview Status · Gate Aktif")}
 		</span>
-		<p class="mt-2.5 text-[15px] leading-5 font-semibold text-[#0f1b33]">
+		<p class="mt-2.5 text-[15px] leading-5 font-semibold text-ink">
 			{tr(
 				"Company Profile Video · +Rp600,000 (+2 days)",
 				"Video Company Profile · +Rp600.000 (+2 hari)",
 			)}
 		</p>
-		<p class="mt-2 text-xs font-semibold text-[#0f1b33]">
+		<p class="mt-2 text-xs font-semibold text-ink">
 			Raka Pratama · Studio Takar Demo
 		</p>
-		<p class="mt-0.5 text-[11px] text-[#64748b]">
+		<p class="mt-0.5 text-[11px] text-muted">
 			{tr(
 				"Dec 22, 2026 · Approval Gate Ready",
 				"22 Des 2026 · Siap Approval Gate",
@@ -216,11 +216,14 @@
 		white-space: nowrap;
 		border-radius: 999px;
 		border: 1px solid #a9c9f5;
-		background: #fff;
+		background: var(--color-surface);
 		padding: 0.65em 1.15em;
 		font-size: calc(12.5 * var(--u));
 		line-height: 1.3;
 		font-weight: 600;
-		color: #0f1b33;
+		color: var(--color-ink);
+	}
+	:global(html.dark) .chip {
+		border-color: #2f4b7c;
 	}
 </style>

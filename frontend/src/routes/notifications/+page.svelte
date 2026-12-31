@@ -109,7 +109,7 @@
 						class="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center"
 					>
 						<span
-							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[#4b5563]"
+							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-mute-text"
 						>
 							<Icon name="bell" class="h-[18px] w-[18px]" />
 						</span>

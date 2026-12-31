@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @font-face {
 	font-family: 'Plus Jakarta Sans';
 	font-style: normal;
@@ -29,18 +31,30 @@
 
 	/* Primary: tombol utama, heading yang ditekankan, link penting */
 	--color-brand: #2563eb;
+	--color-brand-ink: #2563eb;
 	--color-brand-hover: #1d4ed8;
+	--color-btn-hover: #1d4ed8;
 	--color-brand-deep: #1d4ab0;
 	--color-brand-soft: #e8eefd;
+	--color-brand-soft-hover: #dbe6fd;
 	--color-brand-border: #dbe7fb;
 	/* Secondary: label, chip, badge non-status, aksen */
 	--color-accent: #97daf7;
+	--color-accent-hover: #7fd0f3;
 	--color-accent-soft: #def3fd;
 	--color-accent-wash: #f1f8fe;
 
+	--color-surface: #ffffff;
+	--color-surface-elevated: #ffffff;
 	--color-canvas: #f4f5fa;
 	--color-line: #eceef3;
+	--color-line-strong: #e5e7eb;
 	--color-field: #fcfcfd;
+	--color-field-border: #e6e8ee;
+	--color-quiet-border: #e3e6ec;
+	--color-quiet-text: #374151;
+	--color-mute-bg: #efefef;
+	--color-mute-text: #4b5563;
 	--color-track: #ededed;
 	--color-ink: #111111;
 	--color-body: #525252;
@@ -80,6 +94,58 @@
 		font-family: var(--font-sans);
 		scroll-behavior: smooth;
 	}
+	html.dark {
+		color-scheme: dark;
+		--color-brand: #2563eb;
+		--color-brand-ink: #60a5fa;
+		--color-brand-hover: #93c5fd;
+		--color-btn-hover: #3b82f6;
+		--color-brand-soft: rgb(59 130 246 / 0.16);
+		--color-brand-soft-hover: rgb(59 130 246 / 0.25);
+		--color-brand-border: #24385c;
+
+		--color-accent: #1d4973;
+		--color-accent-hover: #24598c;
+		--color-accent-soft: rgb(56 189 248 / 0.16);
+		--color-accent-wash: #142038;
+
+		--color-surface: #111a2e;
+		--color-surface-elevated: #17233b;
+		--color-canvas: #0b1220;
+		--color-line: #22304d;
+		--color-line-strong: #2b3c60;
+		--color-field: #152036;
+		--color-field-border: #263658;
+		--color-quiet-border: #2a3b5e;
+		--color-quiet-text: #cbd5e1;
+		--color-mute-bg: #1c2842;
+		--color-mute-text: #cbd5e1;
+		--color-track: #1b2740;
+		--color-ink: #f1f5f9;
+		--color-body: #cbd5e1;
+		--color-muted: #94a3b8;
+		--color-faint: #64748b;
+
+		--color-ok: #34d399;
+		--color-ok-soft: rgb(16 185 129 / 0.16);
+		--color-go: #4ade80;
+		--color-go-soft: rgb(34 197 94 / 0.16);
+		--color-warn: #fbbf24;
+		--color-warn-soft: rgb(245 158 11 / 0.16);
+		--color-bad: #f87171;
+		--color-bad-soft: rgb(239 68 68 / 0.16);
+
+		--shadow-soft: 0 12px 32px -8px rgb(2 6 23 / 0.55);
+		--shadow-float: 0 18px 40px -12px rgb(2 6 23 / 0.65);
+	}
+	html.dark .text-brand,
+	html.dark .hover\:text-brand:hover {
+		color: var(--color-brand-ink);
+	}
+	html.dark .border-brand,
+	html.dark .hover\:border-brand:hover {
+		border-color: var(--color-brand-ink);
+	}
 	body {
 		background-color: var(--color-canvas);
 		color: var(--color-ink);
@@ -116,7 +182,7 @@
 
 @layer components {
 	.card {
-		background-color: #fff;
+		background-color: var(--color-surface);
 		border: 1px solid var(--color-line);
 		border-radius: 1.5rem;
 	}
@@ -151,24 +217,24 @@
 		color: #fff;
 	}
 	.btn-primary:hover:not(:disabled) {
-		background-color: var(--color-brand-hover);
+		background-color: var(--color-btn-hover);
 	}
 	.btn-outline {
-		border-color: var(--color-brand);
-		background-color: #fff;
-		color: var(--color-brand);
+		border-color: var(--color-brand-ink);
+		background-color: var(--color-surface);
+		color: var(--color-brand-ink);
 	}
 	.btn-outline:hover:not(:disabled) {
 		background-color: var(--color-brand-soft);
 	}
 	.btn-quiet {
-		border-color: #e3e6ec;
-		background-color: #fff;
-		color: #374151;
+		border-color: var(--color-quiet-border);
+		background-color: var(--color-surface);
+		color: var(--color-quiet-text);
 	}
 	.btn-quiet:hover:not(:disabled) {
-		border-color: var(--color-brand);
-		color: var(--color-brand);
+		border-color: var(--color-brand-ink);
+		color: var(--color-brand-ink);
 	}
 	.btn-lg {
 		padding: 0.8rem 1.75rem;
@@ -217,8 +283,8 @@
 		color: var(--color-bad);
 	}
 	.tone-mute {
-		background-color: #efefef;
-		color: #4b5563;
+		background-color: var(--color-mute-bg);
+		color: var(--color-mute-text);
 	}
 
 	.label {
@@ -232,12 +298,12 @@
 	.field {
 		width: 100%;
 		border-radius: 0.75rem;
-		border: 1px solid #e6e8ee;
+		border: 1px solid var(--color-field-border);
 		background-color: var(--color-field);
 		padding: 0.5625rem 0.875rem;
 		font-size: 0.8125rem;
 		line-height: 1.125rem;
-		color: #374151;
+		color: var(--color-quiet-text);
 		outline: none;
 		transition:
 			border-color 0.15s,
@@ -248,9 +314,9 @@
 	}
 	.field:focus,
 	.field:focus-within {
-		border-color: var(--color-brand);
-		background-color: #fff;
-		box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12);
+		border-color: var(--color-brand-ink);
+		background-color: var(--color-surface);
+		box-shadow: 0 0 0 3px rgb(37 99 235 / 0.16);
 	}
 	.field:read-only:not(select):not(div) {
 		box-shadow: none;

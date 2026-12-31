@@ -188,7 +188,7 @@
 									'Logo of',
 									'Logo',
 								)} {settings.studio_name}"
-								class="h-5 w-5 rounded border border-line bg-white object-contain"
+								class="h-5 w-5 rounded border border-line bg-surface object-contain"
 							/>
 						{/if}
 						<span>{settings.studio_name} • Jakarta, WIB</span>
@@ -206,7 +206,7 @@
 					Edit <Icon name="pencil" class="h-4 w-4" />
 				</button>
 				<label
-					class="btn rounded-lg border-[#a9c9f5] bg-[#eff6ff] px-3 text-brand-hover focus-within:outline-2 focus-within:outline-brand hover:bg-brand-soft {uploadingMedia
+					class="btn rounded-lg border-[#a9c9f5] bg-[#eff6ff] px-3 text-brand-hover focus-within:outline-2 focus-within:outline-brand hover:bg-brand-soft dark:border-brand-border dark:bg-brand-soft dark:hover:bg-brand-soft-hover {uploadingMedia
 						? 'pointer-events-none opacity-60'
 						: 'cursor-pointer'}"
 				>
@@ -222,7 +222,7 @@
 					/>
 				</label>
 				<label
-					class="btn rounded-lg border-[#dbe2ea] bg-[#f8fafc] px-3 text-[#1f2937] focus-within:outline-2 focus-within:outline-brand hover:border-brand {uploadingMedia
+					class="btn rounded-lg border-[#dbe2ea] bg-[#f8fafc] px-3 text-[#1f2937] focus-within:outline-2 focus-within:outline-brand hover:border-brand dark:border-line dark:bg-field dark:text-ink {uploadingMedia
 						? 'pointer-events-none opacity-60'
 						: 'cursor-pointer'}"
 				>
@@ -264,7 +264,7 @@
 						type="text"
 						readonly={!editingAccount}
 						bind:value={settings.full_name}
-						class="field bg-white py-2.5 text-sm text-ink"
+						class="field bg-surface py-2.5 text-sm text-ink"
 					/>
 				</div>
 				<div>
@@ -276,7 +276,7 @@
 						type="text"
 						readonly={!editingAccount}
 						bind:value={settings.studio_name}
-						class="field bg-white py-2.5 text-sm text-ink"
+						class="field bg-surface py-2.5 text-sm text-ink"
 					/>
 				</div>
 				<div>
@@ -288,7 +288,7 @@
 						type="email"
 						readonly={!editingAccount}
 						bind:value={settings.email}
-						class="field bg-white py-2.5 text-sm text-ink"
+						class="field bg-surface py-2.5 text-sm text-ink"
 					/>
 				</div>
 				<div>
@@ -301,7 +301,7 @@
 							type="text"
 							inputmode="tel"
 							bind:value={settings.whatsapp_business}
-							class="field bg-white py-2.5 text-sm text-ink"
+							class="field bg-surface py-2.5 text-sm text-ink"
 						/>
 					{:else}
 						<input
@@ -309,7 +309,7 @@
 							type="text"
 							readonly
 							value={formatPhone(settings.whatsapp_business)}
-							class="field bg-white py-2.5 text-sm text-ink"
+							class="field bg-surface py-2.5 text-sm text-ink"
 						/>
 					{/if}
 				</div>
@@ -339,7 +339,7 @@
 						type="text"
 						readonly={!editingWorkspace}
 						bind:value={settings.timezone}
-						class="field bg-white py-2.5 text-sm text-ink"
+						class="field bg-surface py-2.5 text-sm text-ink"
 					/>
 				</div>
 				<div>
@@ -347,7 +347,7 @@
 						Google Calendar (read_calendar)
 					</p>
 					<div
-						class="field flex flex-wrap items-center gap-x-1.5 bg-white py-2.5 text-sm text-ink"
+						class="field flex flex-wrap items-center gap-x-1.5 bg-surface py-2.5 text-sm text-ink"
 					>
 						<span>
 							{settings.google_calendar_connected
@@ -384,7 +384,7 @@
 						type="text"
 						readonly={!editingWorkspace}
 						bind:value={settings.default_payment_terms}
-						class="field bg-white py-2.5 text-sm text-ink"
+						class="field bg-surface py-2.5 text-sm text-ink"
 					/>
 				</div>
 			</div>

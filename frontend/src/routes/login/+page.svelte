@@ -114,7 +114,7 @@
 	</button>
 {/snippet}
 
-<div class="grid min-h-screen bg-white lg:grid-cols-2">
+<div class="grid min-h-screen bg-surface lg:grid-cols-2">
 	<div
 		class="flex flex-col px-4 pt-6 pb-8 sm:px-10 lg:px-[5.5vw] lg:pt-12 lg:pb-10"
 	>
@@ -292,7 +292,7 @@
 				type="button"
 				onclick={loginDemo}
 				disabled={loading}
-				class="btn w-full border-accent bg-brand-soft py-3 text-[15px] text-brand hover:bg-[#dbe6fd]"
+				class="btn w-full border-accent bg-brand-soft py-3 text-[15px] text-brand hover:bg-brand-soft-hover"
 			>
 				{tr(
 					"Sign in with Demo Account (1-Click)",
@@ -336,12 +336,12 @@
 				)}
 			</p>
 			<div class="mt-5 flex flex-wrap gap-2.5 text-[13px] text-body">
-				<span class="rounded-full bg-white px-3.5 py-1.5">
+				<span class="rounded-full bg-surface px-3.5 py-1.5">
 					CO-2026-001 <span class="num ml-1 text-brand">
 						{tr("+Rp600,000", "+Rp600.000")}
 					</span>
 				</span>
-				<span class="rounded-full bg-white px-3.5 py-1.5">
+				<span class="rounded-full bg-surface px-3.5 py-1.5">
 					{tr("Revision Quota", "Kuota Revisi")}
 					<span class="num ml-1 font-bold text-ink">
 						{tr("2/2 Protected", "2/2 Terjaga")}

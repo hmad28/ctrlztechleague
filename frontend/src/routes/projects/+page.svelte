@@ -99,7 +99,7 @@
 				label: tr("Safe", "Aman"),
 				n: summary.safe_projects,
 				unit: "prj",
-				fill: "bg-[#93c5fd]",
+				fill: "bg-[#93c5fd] dark:bg-brand-ink",
 				pill: "",
 			},
 			{
@@ -107,7 +107,7 @@
 				label: tr("Needs Review", "Perlu ACC"),
 				n: summary.pending_projects,
 				unit: "prj",
-				fill: "bg-[#dce7fd]",
+				fill: "bg-[#dce7fd] dark:bg-[#2a3f6e]",
 				pill: "",
 			},
 			{
@@ -123,8 +123,8 @@
 				label: tr("Awaiting Client", "Menunggu Klien"),
 				n: summary.waiting_client_cos,
 				unit: "CO",
-				fill: "bg-[#dce7fd]",
-				pill: "bg-[#efeff1]",
+				fill: "bg-[#dce7fd] dark:bg-[#2a3f6e]",
+				pill: "bg-[#efeff1] dark:bg-mute-bg",
 			},
 		];
 		const max = Math.max(3, ...rows.map((r) => r.n));
@@ -260,10 +260,10 @@
 			aria-busy="true"
 			aria-label={tr("Loading dashboard", "Memuat dashboard")}
 		>
-			<div class="h-16 animate-pulse rounded-3xl bg-white/80"></div>
+			<div class="h-16 animate-pulse rounded-3xl bg-surface/80"></div>
 			<div class="grid gap-5 lg:grid-cols-[372fr_500fr]">
-				<div class="h-60 animate-pulse rounded-3xl bg-white/80"></div>
-				<div class="h-60 animate-pulse rounded-3xl bg-white/80"></div>
+				<div class="h-60 animate-pulse rounded-3xl bg-surface/80"></div>
+				<div class="h-60 animate-pulse rounded-3xl bg-surface/80"></div>
 			</div>
 		</div>
 	{:else if errorMsg}
@@ -319,7 +319,7 @@
 						{tr("Out-of-Scope Detected", "Out-of-Scope Terdeteksi")}
 					</dt>
 					<dd
-						class="num text-[22px] leading-7 font-medium text-[#d97706]"
+						class="num text-[22px] leading-7 font-medium text-[#d97706] dark:text-warn"
 					>
 						{summary.out_of_scope_items}
 						{tr("Items", "Item")}
@@ -333,7 +333,7 @@
 						)}
 					</dt>
 					<dd
-						class="num text-[22px] leading-7 font-medium text-[#10a693]"
+						class="num text-[22px] leading-7 font-medium text-[#10a693] dark:text-ok"
 					>
 						{formatRupiah(summary.revenue_protected)}
 					</dd>
@@ -369,7 +369,7 @@
 								cy="50"
 								r={ringRadius}
 								fill="none"
-								stroke="#ededed"
+								class="stroke-track"
 								stroke-width="12"
 							/>
 							<circle
@@ -377,7 +377,7 @@
 								cy="50"
 								r={ringRadius}
 								fill="none"
-								stroke="#2563eb"
+								class="stroke-brand dark:stroke-brand-ink"
 								stroke-width="12"
 								stroke-linecap="round"
 								stroke-dasharray={ringCirc}
@@ -485,7 +485,7 @@
 						"Search project or client",
 						"Cari proyek atau klien",
 					)}
-					class="field rounded-full bg-white py-2.5 pr-14 pl-4"
+					class="field rounded-full bg-surface py-2.5 pr-14 pl-4"
 				/>
 				<kbd
 					class="num pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 rounded-full bg-track px-2 py-0.5 text-[11px] text-body"
@@ -581,7 +581,7 @@
 							String(p.revisions_used),
 							`${tr("of", "dari")} ${p.revision_quota}x`,
 							quotaPct > 0 ? quotaPct : 4,
-							quotaPct > 0 ? "bg-brand" : "bg-[#dce7fd]",
+							quotaPct > 0 ? "bg-brand" : "bg-[#dce7fd] dark:bg-[#24375f]",
 							"0",
 							`${p.revision_quota}x`,
 						)}

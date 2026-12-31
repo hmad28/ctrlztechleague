@@ -4,8 +4,10 @@
 	import { page } from "$app/state";
 	import favicon from "#lib/assets/favicon.svg";
 	import LanguageToggle from "#lib/components/LanguageToggle.svelte";
+	import ThemeToggle from "#lib/components/ThemeToggle.svelte";
 	import { initLang } from "#lib/i18n.svelte.ts";
 	import { session } from "#lib/session.svelte.ts";
+	import { initTheme } from "#lib/theme.svelte.ts";
 	import type { LayoutProps } from "./$types";
 
 	let { children }: LayoutProps = $props();
@@ -22,6 +24,7 @@
 	onMount(() => {
 		session.restore();
 		initLang();
+		initTheme();
 	});
 </script>
 
@@ -32,7 +35,8 @@
 {@render children()}
 
 {#if !hasAppShell}
-	<div class="fixed right-4 bottom-4 z-50">
-		<LanguageToggle class="shadow-lg shadow-slate-900/10" />
+	<div class="fixed right-4 bottom-4 z-50 flex items-center gap-2">
+		<ThemeToggle class="shadow-soft" />
+		<LanguageToggle class="shadow-soft" />
 	</div>
 {/if}

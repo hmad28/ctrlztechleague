@@ -6,10 +6,12 @@
 	import Icon, { type IconName } from "./Icon.svelte";
 	import LanguageToggle from "./LanguageToggle.svelte";
 	import Logo from "./Logo.svelte";
+	import ThemeToggle from "./ThemeToggle.svelte";
 	import { api } from "#lib/api.ts";
 	import { formatDateShort, formatTimeAgo } from "#lib/format.ts";
 	import { i18n, initLang, tr } from "#lib/i18n.svelte.ts";
 	import { session } from "#lib/session.svelte.ts";
+	import { initTheme } from "#lib/theme.svelte.ts";
 	import type { NotificationItem } from "#lib/types.ts";
 
 	let {
@@ -103,6 +105,7 @@
 
 	onMount(() => {
 		initLang();
+		initTheme();
 		session.refreshMeta();
 		const timer = setInterval(() => {
 			now = new Date();
@@ -226,7 +229,7 @@
 		aria-current={active ? "page" : undefined}
 		class="flex items-center gap-3 rounded-full px-3 py-2 text-[15px] leading-5 font-medium transition-colors {active
 			? 'bg-brand text-white'
-			: 'text-[#6b6b6b] hover:bg-brand-soft hover:text-brand'}"
+			: 'text-muted hover:bg-brand-soft hover:text-brand'}"
 	>
 		<Icon name={icon} class="h-[18px] w-[18px]" />
 		{label}
@@ -236,7 +239,7 @@
 {#snippet account(close?: () => void)}
 	<Avatar class="h-9 w-9 text-xs" />
 	<div class="min-w-0 flex-1">
-		<p class="truncate text-sm font-medium text-[#0f1e4a]">
+		<p class="truncate text-sm font-medium text-ink">
 			{session.user.full_name}
 		</p>
 		<p class="text-xs text-muted">Freelancer</p>
@@ -249,7 +252,7 @@
 		class="rounded-lg p-1 transition-colors hover:text-brand {pathname ===
 		'/settings'
 			? 'text-brand'
-			: 'text-[#4b5563]'}"
+			: 'text-mute-text'}"
 	>
 		<Icon name="gear" class="h-[18px] w-[18px]" />
 	</a>
@@ -261,7 +264,7 @@
 		}}
 		aria-label={tr("Log out", "Keluar")}
 		title={tr("Log out to Home", "Keluar ke Beranda")}
-		class="rounded-lg p-1 text-[#4b5563] transition-colors hover:text-bad"
+		class="rounded-lg p-1 text-mute-text transition-colors hover:text-bad"
 	>
 		<Icon name="logout" class="h-[18px] w-[18px]" />
 	</a>
@@ -272,7 +275,7 @@
 		class="hidden shrink-0 p-4 pr-0 lg:sticky lg:top-0 lg:block lg:h-screen"
 	>
 		<div
-			class="flex h-full w-[240px] flex-col rounded-[2rem] border border-line bg-white px-4 pt-11 pb-6 xl:w-[256px]"
+			class="flex h-full w-[240px] flex-col rounded-[2rem] border border-line bg-surface px-4 pt-11 pb-6 xl:w-[256px]"
 		>
 			<a
 				href="/"
@@ -314,7 +317,7 @@
 	{#if mobileOpen}
 		<div class="fixed inset-0 z-50 flex lg:hidden">
 			<div
-				class="flex w-[78%] max-w-[330px] flex-col bg-white p-5 shadow-2xl"
+				class="flex w-[78%] max-w-[330px] flex-col bg-surface p-5 shadow-2xl"
 				role="dialog"
 				aria-modal="true"
 				aria-label="Menu"
@@ -390,11 +393,12 @@
 				class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-4"
 			>
 				<div
-					class="hidden items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-[14px] leading-5 whitespace-nowrap text-body tabular-nums sm:flex"
+					class="hidden items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-[14px] leading-5 whitespace-nowrap text-body tabular-nums sm:flex"
 				>
 					<Icon name="calendar" class="h-[17px] w-[17px] shrink-0" />
 					{todayLabel}
 				</div>
+				<ThemeToggle />
 				<LanguageToggle />
 				<div class="relative" bind:this={notifWrap}>
 					<button
@@ -408,10 +412,10 @@
 						)}{session.unreadCount > 0
 							? `, ${session.unreadCount} ${tr('unread', 'belum dibaca')}`
 							: ''}"
-						class="relative flex h-[38px] w-[38px] items-center justify-center rounded-full border bg-white transition-colors hover:border-brand hover:text-brand {notifOpen ||
+						class="relative flex h-[38px] w-[38px] items-center justify-center rounded-full border bg-surface transition-colors hover:border-brand hover:text-brand {notifOpen ||
 						pathname === '/notifications'
 							? 'border-brand bg-brand-soft text-brand'
-							: 'border-line text-[#1f2937]'}"
+							: 'border-line text-ink'}"
 					>
 						<Icon name="bell" class="h-[18px] w-[18px]" />
 						{#if session.unreadCount > 0}
@@ -428,7 +432,7 @@
 								"Recent Notifications",
 								"Notifikasi Terbaru",
 							)}
-							class="fixed inset-x-3.5 top-16 z-50 overflow-hidden rounded-2xl border border-line bg-white shadow-xl shadow-slate-900/10 sm:absolute sm:inset-x-auto sm:top-[calc(100%+10px)] sm:right-0 sm:w-[360px]"
+							class="fixed inset-x-3.5 top-16 z-50 overflow-hidden rounded-2xl border border-line bg-surface-elevated shadow-xl shadow-slate-900/20 sm:absolute sm:inset-x-auto sm:top-[calc(100%+10px)] sm:right-0 sm:w-[360px]"
 						>
 							<div
 								class="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5"

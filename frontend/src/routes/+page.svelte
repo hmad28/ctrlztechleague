@@ -315,10 +315,10 @@
 	</svg>
 {/snippet}
 
-<div class="overflow-x-clip bg-white">
+<div class="overflow-x-clip bg-surface">
 	<header
 		class="sticky top-0 z-40 transition-colors duration-200 {scrolled
-			? 'bg-white/90 backdrop-blur-md'
+			? 'bg-surface/90 backdrop-blur-md'
 			: ''}"
 	>
 		<div
@@ -333,7 +333,7 @@
 			</a>
 
 			<nav
-				class="hidden items-center gap-1 rounded-full bg-white p-2 whitespace-nowrap shadow-soft lg:flex"
+				class="hidden items-center gap-1 rounded-full bg-surface p-2 whitespace-nowrap shadow-soft dark:border dark:border-line lg:flex"
 				aria-label={tr("Navigation", "Navigasi")}
 			>
 				{#each sections as s (s.id)}
@@ -342,7 +342,7 @@
 						class="rounded-full px-3 py-2 text-sm leading-5 transition-colors xl:px-4 xl:text-base xl:leading-5 {activeSection ===
 						s.id
 							? 'bg-brand font-medium text-white'
-							: 'text-[#8a8a8a] hover:text-brand'}"
+							: 'text-muted hover:text-brand'}"
 					>
 						{s.label}
 					</a>
@@ -368,7 +368,7 @@
 				type="button"
 				onclick={() => (mobileMenu = true)}
 				aria-label={tr("Open navigation", "Buka navigasi")}
-				class="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-line bg-white lg:hidden"
+				class="flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-line bg-surface lg:hidden"
 			>
 				<Icon name="menu" stroke={2.4} />
 			</button>
@@ -384,7 +384,7 @@
 				aria-label={tr("Close menu", "Tutup menu")}
 			></button>
 			<div
-				class="flex w-[82%] max-w-[330px] flex-col bg-white p-5"
+				class="flex w-[82%] max-w-[330px] flex-col bg-surface p-5"
 				role="dialog"
 				aria-modal="true"
 				aria-label={tr("Navigation", "Navigasi")}
@@ -509,7 +509,7 @@
 						type="button"
 						aria-expanded={open}
 						onclick={() => (activeStep = step.num)}
-						class="flex w-full items-center gap-4 rounded-[1.625rem] bg-white p-4 text-left shadow-[0_8px_36px_-6px_rgb(17_24_39/0.09)] transition-shadow hover:shadow-float lg:px-6"
+						class="flex w-full items-center gap-4 rounded-[1.625rem] bg-surface p-4 text-left shadow-[0_8px_36px_-6px_rgb(17_24_39/0.09)] transition-shadow hover:shadow-float dark:border dark:border-line lg:px-6"
 					>
 						<span
 							class="flex h-14 w-14 shrink-0 items-center justify-center self-start rounded-full bg-accent-soft font-mono text-3xl font-bold text-brand lg:h-[84px] lg:w-[84px] lg:rounded-[1.625rem] lg:text-[40px]"
@@ -645,7 +645,7 @@
 						<g
 							stroke="currentColor"
 							stroke-width="1.7"
-							fill="#cfe0fb"
+							class="fill-[#cfe0fb] dark:fill-[#1d335c]"
 						>
 							<path
 								d="M2 37v10c0 5 10 9 22 9s22-4 22-9V37"
@@ -655,13 +655,13 @@
 								cy="37"
 								rx="22"
 								ry="8.5"
-								fill="#f5faff"
+								class="fill-[#f5faff] dark:fill-[#111a2e]"
 							/><ellipse
 								cx="37"
 								cy="13"
 								rx="22"
 								ry="8.5"
-								fill="#f5faff"
+								class="fill-[#f5faff] dark:fill-[#111a2e]"
 							/>
 							<path
 								d="M10 43.5v9.5M18 45.5v10M30 45.5v10M39 43v9.5M23 19.5v9M31 21.5v9.5M43 21.5v9.5M52 19v9"
@@ -817,11 +817,11 @@
 		>
 			{#each scenarios as sc (sc.slug)}
 				<article
-					class="flex flex-col rounded-[1.25rem] border border-[#e5e7eb] bg-white p-4 transition-shadow hover:shadow-float sm:p-6"
+					class="flex flex-col rounded-[1.25rem] border border-line-strong bg-surface p-4 transition-shadow hover:shadow-float sm:p-6"
 				>
 					<div class="flex items-center gap-3">
 						<span
-							class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#edf4fe] text-brand"
+							class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"
 						>
 							<Icon name={sc.icon} class="h-7 w-7" stroke={1.8} />
 						</span>
@@ -836,12 +836,12 @@
 						<span class="num text-sm font-bold text-ink">
 							{sc.deal}
 						</span>
-						<span class="h-1.5 w-1.5 rounded-full bg-[#6b7280]"
+						<span class="h-1.5 w-1.5 rounded-full bg-muted"
 						></span>
 						{sc.meta}
 					</p>
 					<div
-						class="mt-4 flex-1 rounded-xl bg-[#f6fafe] px-3 py-3.5"
+						class="mt-4 flex-1 rounded-xl bg-accent-wash px-3 py-3.5"
 					>
 						<p class="text-xs font-medium text-muted">
 							{tr("Scenario:", "Skenario:")}
@@ -851,7 +851,7 @@
 						</p>
 					</div>
 					<div
-						class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#e5e7eb] pt-2 text-xs"
+						class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line-strong pt-2 text-xs"
 					>
 						<span>{tr("AI Estimate:", "Estimasi AI:")}</span>
 						<span class="num text-sm text-brand">{sc.fee}</span>
@@ -875,7 +875,7 @@
 		</div>
 	</section>
 
-	<div class="bg-[#fcfcfc]">
+	<div class="bg-[#fcfcfc] dark:bg-canvas">
 		<section class="mx-auto max-w-[1184px] px-4 py-14 sm:px-8 lg:px-8">
 			<h2 class="section-title text-center">
 				{tr("Client revisions,", "Revisi klien,")}
@@ -895,13 +895,13 @@
 			<div class="mt-6 grid gap-5 lg:grid-cols-2 lg:gap-6">
 				{#each comparisons as c (c.title)}
 					<div
-						class="rounded-[1.625rem] border bg-[#fcfcfc] px-4 py-5 sm:px-6 {c.good
-							? 'border-[#b4cdf7]'
-							: 'border-[#e3ebfa]'}"
+						class="rounded-[1.625rem] border bg-[#fcfcfc] dark:bg-surface px-4 py-5 sm:px-6 {c.good
+							? 'border-[#b4cdf7] dark:border-brand-border'
+							: 'border-[#e3ebfa] dark:border-line'}"
 					>
 						<h3
 							class="text-center text-[22px] font-medium {c.good
-								? 'text-brand-deep'
+								? 'text-brand-deep dark:text-brand-ink'
 								: ''}"
 						>
 							{c.title}
@@ -915,12 +915,12 @@
 							width="780"
 							height="280"
 							loading="lazy"
-							class="mx-auto mt-5 w-full max-w-[415px] mix-blend-multiply"
+							class="mx-auto mt-5 w-full max-w-[415px] mix-blend-multiply dark:rounded-2xl dark:bg-white dark:p-2 dark:mix-blend-normal"
 						/>
 						<ul
-							class="mt-6 space-y-2.5 border-t pt-5 text-[15px] text-[#3f3f46] lg:text-base {c.good
-								? 'border-[#b4cdf7]'
-								: 'border-[#dbe4f3]'}"
+							class="mt-6 space-y-2.5 border-t pt-5 text-[15px] text-body lg:text-base {c.good
+								? 'border-[#b4cdf7] dark:border-brand-border'
+								: 'border-[#dbe4f3] dark:border-line'}"
 						>
 							{#each c.items as item}
 								<li
@@ -928,7 +928,7 @@
 								>
 									{item}
 									<span
-										class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#dbe7fb] bg-[#eff6ff] {c.good
+										class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-soft {c.good
 											? 'text-brand'
 											: 'text-bad'}"
 									>
@@ -995,7 +995,7 @@
 					</p>
 					<a
 						href={DEMO}
-						class="btn mt-4 w-full bg-white py-3 text-base text-[#123a63] transition-colors hover:bg-brand-soft sm:w-auto sm:px-6"
+						class="btn mt-4 w-full bg-white py-3 text-base text-[#123a63] transition-colors hover:bg-[#e8eefd] sm:w-auto sm:px-6"
 					>
 						{tr("Try Demo", "Coba Demo")}
 					</a>
@@ -1049,7 +1049,7 @@
 					</p>
 					<a
 						href={DEMO}
-						class="btn mt-4 bg-white px-6 py-3 text-[15px] text-brand-deep hover:bg-brand-soft"
+						class="btn mt-4 bg-white px-6 py-3 text-[15px] text-brand-deep hover:bg-[#e8eefd]"
 					>
 						{tr("Try Demo", "Coba Demo")}
 					</a>
@@ -1110,6 +1110,15 @@
 			),
 			#fff;
 	}
+	:global(html.dark) .hero-wash {
+		background: radial-gradient(
+				75% 90% at 100% 0%,
+				rgb(37 99 235 / 0.2) 0%,
+				rgb(30 58 138 / 0.1) 45%,
+				transparent 78%
+			),
+			var(--color-canvas);
+	}
 	.hero-title {
 		font-size: clamp(1.9rem, 8.3vw, 3rem);
 		line-height: 1.13;
@@ -1128,6 +1137,10 @@
 		padding: 1.625rem 1.5rem 1.5rem;
 		box-shadow: 0 8px 36px -6px rgb(17 24 39 / 0.08);
 	}
+	:global(html.dark) .tool-card {
+		border: 1px solid var(--color-line);
+		box-shadow: 0 12px 32px -8px rgb(2 6 23 / 0.45);
+	}
 	.tool-card :global(p) {
 		margin-top: 0.5rem;
 		font-size: 1rem;
@@ -1141,6 +1154,15 @@
 			#2563eb 45%,
 			#8fabef 70%,
 			#e6e5e6 100%
+		);
+	}
+	:global(html.dark) .cta {
+		background: linear-gradient(
+			100deg,
+			#1d4ed8 0%,
+			#1e40af 50%,
+			#1b2a4a 82%,
+			#131e36 100%
 		);
 	}
 	.watermark {
@@ -1185,6 +1207,15 @@
 				#2563eb 48%,
 				#8fabef 78%,
 				#e6e5e6 105%
+			);
+		}
+		:global(html.dark) .cta {
+			background: linear-gradient(
+				100deg,
+				#1d4ed8 0%,
+				#1e40af 52%,
+				#1b2a4a 85%,
+				#131e36 105%
 			);
 		}
 	}

@@ -116,10 +116,11 @@
 	const slotRange = $derived.by(() => {
 		if (slots.length === 0) return "";
 		const start = slots.map((s) => s.start_date).sort()[0];
-		const end = slots
-			.map((s) => s.end_date)
-			.sort()
-			.at(-1);
+		const end =
+			slots
+				.map((s) => s.end_date)
+				.sort()
+				.at(-1) ?? start;
 		return ` (${fmtDayMonth(start)} – ${fmtDayMonth(end)})`;
 	});
 
@@ -454,7 +455,7 @@
 			>
 				<div class="flex items-center gap-3">
 					<span
-						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#edf4fe] text-brand"
+						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-brand"
 					>
 						<Icon
 							name={serviceIcon(rc.service_name)}
@@ -482,7 +483,7 @@
 					</span>
 				</div>
 				<dl
-					class="mt-3 mb-3 flex-1 divide-y divide-[#e5e7eb] rounded-xl bg-field px-3.5 text-[13px]"
+					class="mt-3 mb-3 flex-1 divide-y divide-line-strong rounded-xl bg-field px-3.5 text-[13px]"
 				>
 					{#each rateRows(rc) as [k, v] (k)}
 						<div class="flex items-center justify-between py-2.5">
@@ -553,7 +554,7 @@
 						}}
 						class="rounded-2xl border px-3.5 py-3 text-left transition-colors {on
 							? 'border-brand bg-brand-soft'
-							: 'border-line bg-white hover:border-brand/50'}"
+							: 'border-line bg-surface hover:border-brand/50'}"
 					>
 						<span
 							class="flex items-center gap-1.5 text-[13px] font-medium"
@@ -561,7 +562,7 @@
 							<span
 								class="h-2.5 w-2.5 rounded-full border {on
 									? 'border-brand bg-brand'
-									: 'border-[#6b7280]'}"
+									: 'border-muted'}"
 							></span>
 							{m.title}
 						</span>
@@ -591,7 +592,7 @@
 										);
 									saveSelected();
 								}}
-								class="field num rounded-full bg-white pr-10 text-sm text-ink"
+								class="field num rounded-full bg-surface pr-10 text-sm text-ink"
 							/>
 							<span
 								class="num pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs font-medium text-muted"
@@ -616,7 +617,7 @@
 			class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f1423]/60 p-4"
 		>
 			<div
-				class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+				class="w-full max-w-md rounded-3xl border border-transparent bg-surface p-6 shadow-2xl dark:border-line"
 				role="dialog"
 				aria-modal="true"
 				aria-label={tr("Add service", "Tambah jasa")}
@@ -695,7 +696,7 @@
 			class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f1423]/60 p-4"
 		>
 			<div
-				class="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl"
+				class="w-full max-w-lg rounded-3xl border border-transparent bg-surface p-6 shadow-2xl dark:border-line"
 				role="dialog"
 				aria-modal="true"
 				aria-label={tr("Manage busy schedule", "Atur jadwal sibuk")}

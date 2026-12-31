@@ -121,8 +121,8 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="min-h-screen bg-[#ededed]">
-	<header class="bg-white">
+<div class="min-h-screen bg-[#ededed] dark:bg-canvas">
+	<header class="bg-surface border-b border-transparent dark:border-line">
 		<div
 			class="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-4 py-3 sm:px-10 lg:px-16"
 		>
@@ -150,7 +150,7 @@
 	<main class="mx-auto max-w-[1080px] px-3.5 py-5 sm:px-6 lg:py-11">
 		{#if loading}
 			<div
-				class="mx-auto h-96 max-w-[640px] animate-pulse rounded-3xl bg-white/80"
+				class="mx-auto h-96 max-w-[640px] animate-pulse rounded-3xl bg-surface/80"
 				aria-busy="true"
 				aria-label={tr("Loading document", "Memuat dokumen")}
 			></div>
@@ -176,7 +176,7 @@
 			<div
 				class="grid items-start gap-4 lg:grid-cols-[618fr_398fr] lg:gap-[30px]"
 			>
-				<section class="rounded-3xl bg-white p-5 sm:p-7">
+				<section class="rounded-3xl bg-surface border border-transparent dark:border-line p-5 sm:p-7">
 					<div
 						class="flex flex-wrap items-center justify-between gap-2.5"
 					>
@@ -333,7 +333,7 @@
 					</div>
 				</section>
 
-				<aside class="rounded-3xl bg-white p-5 sm:p-6">
+				<aside class="rounded-3xl bg-surface border border-transparent dark:border-line p-5 sm:p-6">
 					{#if doc.client_status === "accepted"}
 						<div class="flex items-center justify-between gap-2">
 							<h2 class="card-title">
